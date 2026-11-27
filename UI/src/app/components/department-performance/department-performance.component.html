@@ -1,0 +1,46 @@
+<div class="department-performance-card">
+  <div class="department-performance-card__header">
+    <h2 class="department-performance-card__title">
+      Best Performing Departments
+    </h2>
+  </div>
+  <div class="department-performance-card__content" *ngIf="!loading && departmentPerformances.length > 0">
+    <div class="performance-scroll">
+      <div 
+        class="performance-card" 
+        *ngFor="let dept of departmentPerformances; let i = index">
+        <div class="performance-card__rank-badge">
+          <span class="rank-number">#{{ i + 1 }}</span>
+        </div>
+        <div class="performance-card__icon" [style.background]="getIconGradient(i)">
+          <span class="material-icons">domain</span>
+        </div>
+        <div class="performance-card__info">
+          <h3 class="performance-card__name">{{ dept.departmentName }}</h3>
+          <p class="performance-card__code">{{ dept.departmentCode }}</p>
+        </div>
+        <div class="performance-card__progress">
+          <div class="progress-header">
+            <span class="progress-label">Performance</span>
+            <span class="progress-value">{{ dept.performancePercentage.toFixed(1) }}%</span>
+          </div>
+          <div class="progress-bar">
+            <div 
+              class="progress-fill" 
+              [style.width.%]="dept.performancePercentage"
+              [style.background]="getPerformanceGradient(dept.performancePercentage)">
+            </div>
+          </div>
+        </div>
+        <div class="performance-card__status">
+          <span class="status-badge">EXCELLENT</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" *ngIf="loading">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading department performance...</p>
+  </div>
+</div>
+

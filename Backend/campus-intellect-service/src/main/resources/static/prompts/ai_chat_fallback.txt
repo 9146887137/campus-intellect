@@ -1,0 +1,1 @@
+I did not fully understand that. Try voice commands like: student count, departments count, events this week, any student need help, schedule lecture this week, generate subtasks for lecture, open calendar, or open support list.

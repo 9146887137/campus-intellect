@@ -1,0 +1,123 @@
+<div class="login-container">
+  <!-- Left Side - Branding -->
+  <div class="login-left">
+    <div class="brand-section">
+      <div class="logo-visualization">
+        <div class="logo-circle">
+          <div class="logo-inner">
+            <span class="material-icons logo-icon-large">school</span>
+          </div>
+        </div>
+      </div>
+      <div class="logo-container">
+        <h1 class="brand-name">
+          <span class="brand-primary">Campus</span>
+          <span class="brand-secondary">Intellect</span>
+        </h1>
+      </div>
+      <p class="brand-tagline">Empowering Educational Excellence</p>
+      <div class="brand-features">
+        <div class="feature-item">
+          <span class="material-icons">verified</span>
+          <span>Secure & Reliable</span>
+        </div>
+        <div class="feature-item">
+          <span class="material-icons">trending_up</span>
+          <span>Smart Analytics</span>
+        </div>
+        <div class="feature-item">
+          <span class="material-icons">group</span>
+          <span>Collaborative Learning</span>
+        </div>
+      </div>
+    </div>
+    <div class="copyright">
+      <p>© 2025 Campus Intellect. All rights reserved.</p>
+    </div>
+  </div>
+
+  <!-- Right Side - Login Form -->
+  <div class="login-right">
+    <div class="login-card">
+      <h2 class="welcome-title">Welcome back</h2>
+      <p class="welcome-subtitle">Please enter your details.</p>
+
+      <form (ngSubmit)="onSubmit()" class="login-form">
+        <div class="form-group">
+          <label for="email">Email or Username</label>
+          <input
+            type="text"
+            id="email"
+            [(ngModel)]="credentials.username"
+            name="email"
+            placeholder="Enter your email or username"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="password-wrapper">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              id="password"
+              [(ngModel)]="credentials.password"
+              name="password"
+              placeholder="Enter your password"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+            <span class="password-toggle" (click)="togglePasswordVisibility()">
+              <span class="material-icons">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="forgot-password">
+          <a href="#" class="forgot-link" (click)="showForgotPassword = !showForgotPassword; forgotPasswordMessage = ''; $event.preventDefault()">Forgot password?</a>
+        </div>
+
+        <div class="forgot-password-form" *ngIf="showForgotPassword">
+          <p class="forgot-hint">Enter your registered email to receive a temporary password.</p>
+          <input
+            type="email"
+            [(ngModel)]="forgotPasswordEmail"
+            name="forgotEmail"
+            placeholder="Enter your email"
+            class="form-input"
+            [disabled]="forgotPasswordLoading"
+          />
+          <div class="forgot-actions">
+            <button type="button" class="btn-forgot" (click)="onForgotPassword()" [disabled]="forgotPasswordLoading">
+              <span *ngIf="!forgotPasswordLoading">Send Password</span>
+              <span *ngIf="forgotPasswordLoading" class="spinner"></span>
+            </button>
+            <button type="button" class="btn-cancel-forgot" (click)="showForgotPassword = false">Cancel</button>
+          </div>
+          <p class="forgot-success" *ngIf="forgotPasswordMessage">{{ forgotPasswordMessage }}</p>
+        </div>
+
+        <div class="error-message" *ngIf="errorMessage">
+          <span class="material-icons">error_outline</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <button type="submit" class="btn-signin" [disabled]="isLoading">
+          <span *ngIf="!isLoading">Sign in</span>
+          <span *ngIf="isLoading" class="spinner"></span>
+        </button>
+
+        <div class="register-link">
+          <p>Don't have an account? <a routerLink="/register">Sign up</a></p>
+        </div>
+      </form>
+
+      <div class="support-section">
+        <p>Having trouble logging in? Contact <a href="mailto:support&#64;campusintellect.com">support&#64;campusintellect.com</a></p>
+      </div>
+    </div>
+  </div>
+</div>

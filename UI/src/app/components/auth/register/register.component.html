@@ -1,0 +1,563 @@
+<div class="register-container">
+  <!-- Left Side - Promotional Content -->
+  <div class="register-left">
+    <div class="promo-section">
+      <div class="logo-visualization">
+        <div class="logo-circle">
+          <div class="logo-inner">
+            <span class="material-icons logo-icon-large">school</span>
+          </div>
+        </div>
+      </div>
+      <div class="logo-container">
+        <h1 class="brand-name">
+          <span class="brand-primary">Campus</span>
+          <span class="brand-secondary">Intellect</span>
+        </h1>
+      </div>
+      <p class="brand-tagline">Integrated AI Platform for Intelligent Campus</p>
+      
+      <div class="ai-features">
+        <div class="feature-item">
+          <div class="feature-icon">
+            <span class="material-icons">psychology</span>
+          </div>
+          <div class="feature-content">
+            <h3>AI-Powered Analytics</h3>
+            <p>Smart insights and predictive analytics to optimize campus operations</p>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <span class="material-icons">smart_toy</span>
+          </div>
+          <div class="feature-content">
+            <h3>Intelligent Automation</h3>
+            <p>Automate routine tasks and streamline administrative processes</p>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <span class="material-icons">insights</span>
+          </div>
+          <div class="feature-content">
+            <h3>Data-Driven Decisions</h3>
+            <p>Make informed decisions with real-time data and comprehensive reports</p>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">
+            <span class="material-icons">connect_without_contact</span>
+          </div>
+          <div class="feature-content">
+            <h3>Seamless Integration</h3>
+            <p>Connect all campus systems in one unified intelligent platform</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stat-item">
+          <div class="stat-number">1000+</div>
+          <div class="stat-label">Institutions</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">50K+</div>
+          <div class="stat-label">Active Users</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">99.9%</div>
+          <div class="stat-label">Uptime</div>
+        </div>
+      </div>
+    </div>
+    <div class="copyright">
+      <p>© 2025 Campus Intellect. All rights reserved.</p>
+    </div>
+  </div>
+
+  <!-- Right Side - Registration Form -->
+  <div class="register-right">
+    <div class="register-card">
+      <header class="register-header">
+        <div class="logo-container">
+          <span class="logo-icon material-icons">school</span>
+          <h1>
+            <span class="brand-primary">Campus</span>
+            <span class="brand-secondary">Intellect</span>
+          </h1>
+        </div>
+        <p class="subtitle">Create your institution account</p>
+      </header>
+
+      <!-- Registration Type Toggle -->
+      <nav class="registration-type-toggle">
+      <button 
+        type="button"
+        class="toggle-btn" 
+        [class.active]="registrationType === 'superAdmin'"
+        (click)="switchRegistrationType('superAdmin')">
+        <span class="material-icons">business</span>
+        Register Institution
+      </button>
+      <button 
+        type="button"
+        class="toggle-btn" 
+        [class.active]="registrationType === 'regular'"
+        (click)="switchRegistrationType('regular')">
+        <span class="material-icons">person</span>
+        Register User
+      </button>
+      </nav>
+
+      <!-- Super Admin Registration Form -->
+      <form *ngIf="registrationType === 'superAdmin'" (ngSubmit)="onSubmit()" class="register-form">
+        <h3 class="section-title">Institution Information</h3>
+        
+        <div class="form-field">
+          <label for="institutionName" class="form-label">
+            Institution Name <span class="required">*</span>
+          </label>
+          <input
+            type="text"
+            id="institutionName"
+            [(ngModel)]="institutionData.institutionName"
+            name="institutionName"
+            placeholder="Enter institution name"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="institutionType" class="form-label">
+              Institution Type <span class="required">*</span>
+            </label>
+            <select
+              id="institutionType"
+              [(ngModel)]="institutionData.institutionType"
+              name="institutionType"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            >
+              <option value="SCHOOL">School</option>
+              <option value="COLLEGE">College</option>
+              <option value="UNIVERSITY">University</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="phoneNumber" class="form-label">
+              Phone Number <span class="required">*</span>
+            </label>
+            <input
+              type="tel"
+              id="phoneNumber"
+              [(ngModel)]="institutionData.phoneNumber"
+              name="phoneNumber"
+              placeholder="Enter phone number"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="address" class="form-label">
+            Address <span class="required">*</span>
+          </label>
+          <input
+            type="text"
+            id="address"
+            [(ngModel)]="institutionData.address"
+            name="address"
+            placeholder="Enter full address"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="city" class="form-label">City</label>
+            <input
+              type="text"
+              id="city"
+              [(ngModel)]="institutionData.city"
+              name="city"
+              placeholder="Enter city"
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="state" class="form-label">State</label>
+            <input
+              type="text"
+              id="state"
+              [(ngModel)]="institutionData.state"
+              name="state"
+              placeholder="Enter state"
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="country" class="form-label">Country</label>
+            <input
+              type="text"
+              id="country"
+              [(ngModel)]="institutionData.country"
+              name="country"
+              placeholder="Enter country"
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="pincode" class="form-label">Pincode</label>
+            <input
+              type="text"
+              id="pincode"
+              [(ngModel)]="institutionData.pincode"
+              name="pincode"
+              placeholder="Enter pincode"
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="institutionEmail" class="form-label">
+            Institution Email <span class="required">*</span>
+          </label>
+          <input
+            type="email"
+            id="institutionEmail"
+            [(ngModel)]="institutionData.institutionEmail"
+            name="institutionEmail"
+            placeholder="institution@example.com"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="website" class="form-label">Website</label>
+          <input
+            type="url"
+            id="website"
+            [(ngModel)]="institutionData.website"
+            name="website"
+            placeholder="https://www.example.com"
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <h3 class="section-title">Super Admin Details</h3>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="superAdminFirstName" class="form-label">
+              First Name <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="superAdminFirstName"
+              [(ngModel)]="institutionData.superAdminFirstName"
+              name="superAdminFirstName"
+              placeholder="Enter first name"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="superAdminLastName" class="form-label">
+              Last Name <span class="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="superAdminLastName"
+              [(ngModel)]="institutionData.superAdminLastName"
+              name="superAdminLastName"
+              placeholder="Enter last name"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="superAdminUsername" class="form-label">
+            Username <span class="required">*</span>
+          </label>
+          <input
+            type="text"
+            id="superAdminUsername"
+            [(ngModel)]="institutionData.superAdminUsername"
+            name="superAdminUsername"
+            placeholder="Choose a username"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="superAdminEmail" class="form-label">
+            Email <span class="required">*</span>
+          </label>
+          <input
+            type="email"
+            id="superAdminEmail"
+            [(ngModel)]="institutionData.superAdminEmail"
+            name="superAdminEmail"
+            placeholder="admin@example.com"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="superAdminPassword" class="form-label">
+            Password <span class="required">*</span>
+          </label>
+          <div class="password-wrapper">
+            <input
+              [type]="showInstitutionPassword ? 'text' : 'password'"
+              id="superAdminPassword"
+              [(ngModel)]="institutionData.superAdminPassword"
+              name="superAdminPassword"
+              placeholder="Create a strong password"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+            <button type="button" class="password-toggle" (click)="toggleInstitutionPasswordVisibility()">
+              <span class="material-icons">{{ showInstitutionPassword ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="error-message" *ngIf="errorMessage">
+          <span class="material-icons">error_outline</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <button type="submit" class="btn-register" [disabled]="isLoading">
+          <span *ngIf="!isLoading">Create Institution & Account</span>
+          <span *ngIf="isLoading" class="spinner"></span>
+        </button>
+      </form>
+
+      <!-- Regular User Registration Form -->
+      <form *ngIf="registrationType === 'regular'" (ngSubmit)="onSubmit()" class="register-form">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="firstName" class="form-label">First Name</label>
+            <input
+              type="text"
+              id="firstName"
+              [(ngModel)]="userData.firstName"
+              name="firstName"
+              placeholder="First name"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="lastName" class="form-label">Last Name</label>
+            <input
+              type="text"
+              id="lastName"
+              [(ngModel)]="userData.lastName"
+              name="lastName"
+              placeholder="Last name"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="username" class="form-label">Username</label>
+          <input
+            type="text"
+            id="username"
+            [(ngModel)]="userData.username"
+            name="username"
+            placeholder="Choose a username"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="email" class="form-label">Email</label>
+          <input
+            type="email"
+            id="email"
+            [(ngModel)]="userData.email"
+            name="email"
+            placeholder="Enter your email"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="userType" class="form-label">User Type</label>
+          <select
+            id="userType"
+            [(ngModel)]="userData.userType"
+            name="userType"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          >
+            <option value="STUDENT">Student</option>
+            <option value="TEACHER">Teacher</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+
+        <div class="form-field" *ngIf="userData.userType === 'STUDENT'">
+          <label for="institutionId" class="form-label">
+            Select Institution <span class="required">*</span>
+          </label>
+          <select
+            id="institutionId"
+            [(ngModel)]="userData.institutionId"
+            name="institutionId"
+            required
+            [disabled]="isLoading || isLoadingInstitutions"
+            class="form-input"
+          >
+            <option [ngValue]="undefined">Select your institution</option>
+            <option *ngFor="let inst of institutions" [ngValue]="inst.id">{{ inst.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-row" *ngIf="userData.userType === 'STUDENT'">
+          <div class="form-field">
+            <label for="dateOfBirth" class="form-label">Date of Birth <span class="required">*</span></label>
+            <input type="date" id="dateOfBirth" [(ngModel)]="userData.dateOfBirth" name="dateOfBirth"
+              [disabled]="isLoading" class="form-input" required>
+          </div>
+          <div class="form-field">
+            <label for="gender" class="form-label">Gender <span class="required">*</span></label>
+            <select id="gender" [(ngModel)]="userData.gender" name="gender" [disabled]="isLoading" class="form-input" required>
+              <option value="">Select</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field" *ngIf="userData.userType === 'STUDENT'">
+          <label for="address" class="form-label">Address <span class="required">*</span></label>
+          <input type="text" id="address" [(ngModel)]="userData.address" name="address"
+            placeholder="Enter your address" [disabled]="isLoading" class="form-input" required>
+        </div>
+
+        <div class="form-field" *ngIf="userData.userType === 'STUDENT'">
+          <label for="fatherName" class="form-label">Father's Name <span class="required">*</span></label>
+          <input type="text" id="fatherName" [(ngModel)]="userData.fatherName" name="fatherName"
+            placeholder="Enter father's name" [disabled]="isLoading" class="form-input" required>
+        </div>
+
+        <div class="form-field" *ngIf="userData.userType === 'STUDENT'">
+          <label for="bloodGroup" class="form-label">Blood Group <span class="required">*</span></label>
+          <select id="bloodGroup" [(ngModel)]="userData.bloodGroup" name="bloodGroup" [disabled]="isLoading" class="form-input" required>
+            <option value="">Select</option>
+            <option value="A_POSITIVE">A+</option>
+            <option value="A_NEGATIVE">A-</option>
+            <option value="B_POSITIVE">B+</option>
+            <option value="B_NEGATIVE">B-</option>
+            <option value="AB_POSITIVE">AB+</option>
+            <option value="AB_NEGATIVE">AB-</option>
+            <option value="O_POSITIVE">O+</option>
+            <option value="O_NEGATIVE">O-</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="password" class="form-label">Password</label>
+            <div class="password-wrapper">
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                id="password"
+                [(ngModel)]="userData.password"
+                name="password"
+                placeholder="Create password"
+                required
+                [disabled]="isLoading"
+                class="form-input"
+              />
+              <button type="button" class="password-toggle" (click)="togglePasswordVisibility()">
+                <span class="material-icons">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="confirmPassword" class="form-label">Confirm Password</label>
+            <div class="password-wrapper">
+              <input
+                [type]="showConfirmPassword ? 'text' : 'password'"
+                id="confirmPassword"
+                [(ngModel)]="confirmPassword"
+                name="confirmPassword"
+                placeholder="Confirm password"
+                required
+                [disabled]="isLoading"
+                class="form-input"
+              />
+              <button type="button" class="password-toggle" (click)="toggleConfirmPasswordVisibility()">
+                <span class="material-icons">{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="error-message" *ngIf="errorMessage">
+          <span class="material-icons">error_outline</span>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <button type="submit" class="btn-register" [disabled]="isLoading">
+          <span *ngIf="!isLoading">Create Account</span>
+          <span *ngIf="isLoading" class="spinner"></span>
+        </button>
+      </form>
+
+      <footer class="register-footer">
+        <p>Already have an account? <a routerLink="/login">Sign in</a></p>
+      </footer>
+    </div>
+  </div>
+</div>

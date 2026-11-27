@@ -1,0 +1,60 @@
+<nav 
+  class="navigation" 
+  [class.collapsed]="isCollapsed && !forceExpanded" 
+  [class.open]="!isCollapsed || forceExpanded"
+  (mouseenter)="onNavMouseEnter()" 
+  (mouseleave)="onNavMouseLeave()"
+  role="navigation" 
+  aria-label="Main navigation">
+  <!-- Navigation Menu -->
+  <ul class="navigation__menu" role="menu">
+    <li 
+      *ngFor="let item of menuItems; let i = index" 
+      class="navigation__item" 
+      [class.active]="isParentActive(item)"
+      role="none">
+      <a 
+        class="navigation__link" 
+        (click)="toggleChildren(item, $event)"
+        [class.has-children]="hasChildren(item)"
+        [attr.data-tooltip]="item.label"
+        [attr.aria-label]="item.label"
+        [attr.aria-expanded]="hasChildren(item) ? item.expanded : null"
+        role="menuitem">
+        <span class="material-icons navigation__icon" aria-hidden="true">{{ item.icon }}</span>
+        <span class="navigation__label" *ngIf="!isCollapsed || forceExpanded">{{ item.label }}</span>
+        <span class="navigation__badge" *ngIf="item.badge && (!isCollapsed || forceExpanded)" [attr.aria-label]="item.badge + ' notifications'">{{ item.badge }}</span>
+        <span 
+          class="material-icons navigation__chevron" 
+          *ngIf="hasChildren(item) && (!isCollapsed || forceExpanded)"
+          [class.rotated]="item.expanded"
+          aria-hidden="true">
+          chevron_right
+        </span>
+      </a>
+      
+      <!-- Submenu -->
+      <ul 
+        class="navigation__submenu" 
+        *ngIf="hasChildren(item) && item.expanded && (!isCollapsed || forceExpanded)"
+        role="menu">
+        <li 
+          *ngFor="let child of item.children" 
+          class="navigation__subitem"
+          [class.active]="isActive(child.route)"
+          role="none">
+          <a 
+            class="navigation__sublink" 
+            (click)="navigate(child.route, $event)" 
+            href="javascript:void(0)"
+            [attr.data-tooltip]="child.label"
+            [attr.aria-label]="child.label"
+            role="menuitem">
+            <span class="material-icons navigation__subicon" aria-hidden="true">{{ child.icon }}</span>
+            <span class="navigation__sublabel">{{ child.label }}</span>
+          </a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</nav>

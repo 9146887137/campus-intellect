@@ -1,0 +1,139 @@
+<div class="academic-year-list">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h2>Academic Years Management</h2>
+      <p>Manage academic years and promotion cycles</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateForm()">
+        <span class="material-icons">add</span>
+        Create Academic Year
+      </button>
+      <button class="btn-close" (click)="close()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading academic years...</p>
+  </div>
+ 
+  <!-- Academic Years Grid -->
+  <div class="years-grid" *ngIf="!isLoading && academicYears.length > 0">
+    <div class="year-card" 
+         *ngFor="let year of academicYears; trackBy: trackByYearId"
+         [class.current]="year.isCurrent"
+         [class.completed]="year.promotionCompleted">
+      
+      <!-- Card Header -->
+      <div class="card-header">
+        <div class="year-title">
+          <h3>{{ year.yearLabel }}</h3>
+          <span class="status-badge" [ngClass]="getStatusClass(year)">
+            {{ getYearStatus(year) }}
+          </span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-icon" 
+                  (click)="setAsCurrent(year)" 
+                  *ngIf="!year.isCurrent"
+                  title="Set as current year">
+            <span class="material-icons">check_circle</span>
+          </button>
+          <button class="btn-icon" (click)="editYear(year)" title="Edit">
+            <span class="material-icons">edit</span>
+          </button>
+          <button class="btn-icon btn-danger" 
+                  (click)="deleteYear(year)" 
+                  title="Delete">
+            <span class="material-icons">delete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Content -->
+      <div class="card-content">
+        <!-- Duration -->
+        <div class="info-row">
+          <span class="material-icons">calendar_today</span>
+          <div class="info-content">
+            <label>Duration</label>
+            <span>{{ formatDate(year.startDate) }} - {{ formatDate(year.endDate) }}</span>
+          </div>
+        </div>
+
+        <!-- Criteria -->
+        <div class="criteria-grid">
+          <div class="criteria-item">
+            <span class="material-icons">grade</span>
+            <div>
+              <label>Min CGPA</label>
+              <strong>{{ year.minPassingCgpa }}</strong>
+            </div>
+          </div>
+          <div class="criteria-item">
+            <span class="material-icons">people</span>
+            <div>
+              <label>Min Attendance</label>
+              <strong>{{ year.minAttendancePercentage }}%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="description" *ngIf="year.description">
+          <p>{{ year.description }}</p>
+        </div>
+      </div>
+
+      <!-- Statistics (if available) -->
+      <div class="card-stats" *ngIf="year.totalStudents && year.totalStudents > 0">
+        <div class="stat-item">
+          <span class="stat-value">{{ year.totalStudents }}</span>
+          <span class="stat-label">Total Students</span>
+        </div>
+        <div class="stat-item stat-success">
+          <span class="stat-value">{{ year.promotedStudents || 0 }}</span>
+          <span class="stat-label">Promoted</span>
+        </div>
+        <div class="stat-item stat-warning">
+          <span class="stat-value">{{ year.detainedStudents || 0 }}</span>
+          <span class="stat-label">Detained</span>
+        </div>
+        <div class="stat-item stat-info">
+          <span class="stat-value">{{ year.graduatedStudents || 0 }}</span>
+          <span class="stat-label">Graduated</span>
+        </div>
+      </div>
+
+      <!-- Promotion Info -->
+      <div class="promotion-info" *ngIf="year.promotionCompleted">
+        <span class="material-icons">check_circle</span>
+        <span>Promotion completed on {{ formatDate(year.promotionDate) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!isLoading && academicYears.length === 0">
+    <span class="material-icons">calendar_today</span>
+    <h3>No Academic Years Found</h3>
+    <p>Create your first academic year to get started</p>
+    <button class="btn-primary" (click)="openCreateForm()">
+      <span class="material-icons">add</span>
+      Create Academic Year
+    </button>
+  </div>
+
+  <!-- Form Modal -->
+  <app-academic-year-form
+    *ngIf="showForm"
+    [year]="selectedYear"
+    [institutionId]="institutionId!"
+    (close)="onFormClose($event)">
+  </app-academic-year-form>
+</div>

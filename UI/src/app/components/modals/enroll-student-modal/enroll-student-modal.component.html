@@ -1,0 +1,676 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Header (hidden when embedded in panel - panel header has close) -->
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">person_add</span>
+        </div>
+        <div>
+          <h2>{{ isEditMode ? 'Edit Student' : 'Enroll Student' }}</h2>
+          <p class="modal-header__subtitle">{{ isEditMode ? 'Update student information' : 'Multi-step student enrollment' }}</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <!-- Progress Indicator -->
+    <div class="progress-indicator">
+      <div class="progress-steps">
+        <div class="step" *ngFor="let step of steps; let i = index" 
+             [class.completed]="step.completed" 
+             [class.current]="step.current"
+             [class.pending]="step.pending && !step.completed"
+             (click)="goToStep(i + 1)">
+          <div class="step-number">
+            <span class="material-icons" *ngIf="step.completed">check</span>
+            <span *ngIf="!step.completed">{{ i + 1 }}</span>
+          </div>
+          <div class="step-label">{{ getStepTitle(i + 1) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Body -->
+    <div class="modal-body">
+      <form #enrollForm="ngForm" (submit)="$event.preventDefault()">
+        
+        <!-- Step 1: Personal Details + Aadhar -->
+        <div class="step-content" *ngIf="currentStep === 1">
+          <div class="form-grid">
+            <!-- Basic Information -->
+            <div class="form-group full-width">
+              <h4 class="section-subtitle">
+                <span class="material-icons">person</span>
+                Basic Information
+              </h4>
+            </div>
+            
+            <div class="form-group">
+              <label for="firstName" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('firstName') }}</span></span>
+                First Name <span class="required-badge">*</span>
+              </label>
+              <input type="text" id="firstName" [(ngModel)]="personalDetails.firstName" name="firstName" required class="form-control" placeholder="Enter first name">
+            </div>
+            
+            <div class="form-group">
+              <label for="middleName" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('middleName') }}</span></span>
+                Middle Name <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="text" id="middleName" [(ngModel)]="personalDetails.middleName" name="middleName" class="form-control" placeholder="Enter middle name">
+            </div>
+          
+            <div class="form-group">
+              <label for="lastName" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('lastName') }}</span></span>
+                Last Name <span class="required-badge">*</span>
+              </label>
+              <input type="text" id="lastName" [(ngModel)]="personalDetails.lastName" name="lastName" required class="form-control" placeholder="Enter last name">
+            </div>
+            
+            <div class="form-group">
+              <label for="dateOfBirth" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('dateOfBirth') }}</span></span>
+                Date of Birth <span class="required-badge">*</span>
+              </label>
+              <input type="date" id="dateOfBirth" [(ngModel)]="personalDetails.dateOfBirth" name="dateOfBirth" required class="form-control">
+            </div>
+            
+            <div class="form-group">
+              <label for="gender" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('gender') }}</span></span>
+                Gender <span class="required-badge">*</span>
+              </label>
+              <select id="gender" [(ngModel)]="personalDetails.gender" name="gender" required class="form-control">
+                <option value="">Select Gender</option>
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="bloodGroup" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('bloodGroup') }}</span></span>
+                Blood Group <span class="required-badge">*</span>
+              </label>
+              <select id="bloodGroup" [(ngModel)]="personalDetails.bloodGroup" name="bloodGroup" required class="form-control">
+                <option value="">Select Blood Group</option>
+                <option value="A_POSITIVE">A+</option>
+                <option value="A_NEGATIVE">A-</option>
+                <option value="B_POSITIVE">B+</option>
+                <option value="B_NEGATIVE">B-</option>
+                <option value="AB_POSITIVE">AB+</option>
+                <option value="AB_NEGATIVE">AB-</option>
+                <option value="O_POSITIVE">O+</option>
+                <option value="O_NEGATIVE">O-</option>
+              </select>
+            </div>
+            
+            <!-- Contact Information -->
+            <div class="form-group full-width">
+              <h4 class="section-subtitle">
+                <span class="material-icons">phone</span>
+                Contact Information
+              </h4>
+            </div>
+            
+            <div class="form-group">
+              <label for="email" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('email') }}</span></span>
+                Email <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="email" id="email" [(ngModel)]="personalDetails.email" name="email" class="form-control" placeholder="Enter email address">
+            </div>
+            
+            <div class="form-group">
+              <label for="phoneNumber" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('phoneNumber') }}</span></span>
+                Phone Number <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="tel" id="phoneNumber" [(ngModel)]="personalDetails.phoneNumber" name="phoneNumber" pattern="^\\d{10}$" class="form-control" maxlength="10" placeholder="Enter 10-digit phone number">
+              <small class="field-hint">10 digits only</small>
+            </div>
+            
+            <!-- Address -->
+            <div class="form-group full-width">
+              <h4 class="section-subtitle">
+                <span class="material-icons">location_on</span>
+                Address
+              </h4>
+            </div>
+            
+            <div class="form-group full-width">
+              <label for="address" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('address') }}</span></span>
+                Address <span class="required-badge">*</span>
+              </label>
+              <textarea id="address" [(ngModel)]="personalDetails.address" name="address" required class="form-control" rows="2" placeholder="Enter address"></textarea>
+            </div>
+            
+            <div class="form-group">
+              <label for="city" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('city') }}</span></span>
+                City <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="text" id="city" [(ngModel)]="personalDetails.city" name="city" class="form-control" placeholder="Enter city">
+            </div>
+            
+            <div class="form-group">
+              <label for="state" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('state') }}</span></span>
+                State <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="text" id="state" [(ngModel)]="personalDetails.state" name="state" class="form-control" placeholder="Enter state">
+            </div>
+            
+            <div class="form-group">
+              <label for="pincode" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('pincode') }}</span></span>
+                Pincode <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="text" id="pincode" [(ngModel)]="personalDetails.pincode" name="pincode" class="form-control" maxlength="6" placeholder="Enter pincode">
+            </div>
+            
+            <!-- Parent Information -->
+            <div class="form-group full-width">
+              <h4 class="section-subtitle">
+                <span class="material-icons">family_restroom</span>
+                Parent/Guardian Information
+              </h4>
+            </div>
+            
+            <div class="form-group">
+              <label for="fatherName" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('fatherName') }}</span></span>
+                Father's Name <span class="required-badge">*</span>
+              </label>
+              <input type="text" id="fatherName" [(ngModel)]="personalDetails.fatherName" name="fatherName" required class="form-control" placeholder="Enter father's name">
+            </div>
+            
+            <div class="form-group">
+              <label for="motherName" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('motherName') }}</span></span>
+                Mother's Name <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="text" id="motherName" [(ngModel)]="personalDetails.motherName" name="motherName" class="form-control" placeholder="Enter mother's name">
+            </div>
+            
+            <div class="form-group">
+              <label for="fatherPhone" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('fatherPhone') }}</span></span>
+                Father's Phone <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="tel" id="fatherPhone" [(ngModel)]="personalDetails.fatherPhone" name="fatherPhone" pattern="^\\d{10}$" class="form-control" maxlength="10" placeholder="Enter 10-digit phone number">
+            </div>
+            
+            <!-- Academic Information -->
+            <div class="form-group full-width">
+              <h4 class="section-subtitle">
+                <span class="material-icons">school</span>
+                Academic Information
+              </h4>
+            </div>
+            
+            <div class="form-group">
+              <label for="departmentId" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('departmentId') }}</span></span>
+                Department <span class="required-badge">*</span>
+              </label>
+              <select id="departmentId" [(ngModel)]="personalDetails.departmentId" name="departmentId" (ngModelChange)="onDepartmentChange($event)" required class="form-control" [disabled]="isLoadingDepartments">
+                <option value="">{{ isLoadingDepartments ? 'Loading...' : 'Select Department' }}</option>
+                <option *ngFor="let dept of departments" [value]="dept.id">{{ dept.name }}</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="classId" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('classId') }}</span></span>
+                Class <span class="required-badge">*</span>
+              </label>
+              <select id="classId" [(ngModel)]="personalDetails.classId" name="classId" required class="form-control" [disabled]="isLoadingClasses">
+                <option value="">{{ isLoadingClasses ? 'Loading...' : 'Select Class' }}</option>
+                <option *ngFor="let cls of classes" [value]="cls.id">{{ cls.className }} {{ cls.section ? '(' + cls.section + ')' : '' }}</option>
+              </select>
+            </div>
+            
+            <!-- Aadhar Information Section -->
+            <div class="form-group full-width aadhar-section">
+              <h4 class="section-subtitle">
+                <span class="material-icons">badge</span>
+                Aadhar Details
+              </h4>
+            </div>
+            
+            <div class="form-group">
+              <label for="aadharNumber" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('aadharNumber') }}</span></span>
+                Aadhar Number <span class="required-badge">*</span>
+              </label>
+              <input type="text" id="aadharNumber" [(ngModel)]="personalDetails.aadharNumber" name="aadharNumber" required class="form-control" maxlength="12" pattern="^\\d{12}$" placeholder="Enter 12-digit Aadhar number">
+            </div>
+            
+            <div class="form-group">
+              <label for="aadharName" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('aadharName') }}</span></span>
+                Aadhar Name <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="text" id="aadharName" [(ngModel)]="personalDetails.aadharName" name="aadharName" class="form-control" placeholder="Name as on Aadhar">
+            </div>
+            
+            <div class="form-group">
+              <label for="aadharDateOfBirth" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('aadharDateOfBirth') }}</span></span>
+                Aadhar Date of Birth <span class="optional-badge">(Optional)</span>
+              </label>
+              <input type="date" id="aadharDateOfBirth" [(ngModel)]="personalDetails.aadharDateOfBirth" name="aadharDateOfBirth" class="form-control">
+            </div>
+            
+            <div class="form-group full-width">
+              <label for="aadharAddress" class="form-label">
+                <span class="label-icon"><span class="material-icons">{{ getFieldIcon('aadharAddress') }}</span></span>
+                Aadhar Address <span class="optional-badge">(Optional)</span>
+              </label>
+              <textarea id="aadharAddress" [(ngModel)]="personalDetails.aadharAddress" name="aadharAddress" class="form-control" rows="3" placeholder="Address as on Aadhar card"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Education Details -->
+        <div class="step-content" *ngIf="currentStep === 2">
+          <div class="section-header-row">
+            <div class="form-group full-width">
+              <h4 class="section-subtitle">
+                <span class="material-icons">school</span>
+                Educational Details
+              </h4>
+            </div>
+            <div class="education-form-actions">
+              <button type="button" class="btn-cancel-edit" *ngIf="editingEducationIndex !== null" (click)="cancelEditEducation()">
+                Cancel
+              </button>
+              <button type="button" class="btn-add-small" (click)="saveAddEducation()">
+                <span class="material-icons">{{ editingEducationIndex !== null ? 'save' : 'add' }}</span>
+                {{ editingEducationIndex !== null ? 'Update' : 'Add Education' }}
+              </button>
+            </div>
+          </div>
+          <p class="step-description">Fill the form below and click Add to add records. Each record appears below with Edit and Delete options.</p>
+          
+          <!-- Single form for add/edit -->
+          <div class="education-form-card">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="eduTypeNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('educationType') }}</span></span>
+                  Education Type <span class="required-badge">*</span>
+                </label>
+                <select id="eduTypeNew" [(ngModel)]="newEducation.educationType" name="eduTypeNew" required class="form-control">
+                  <option value="">Select Type</option>
+                  <option *ngFor="let type of educationTypes" [value]="type">{{ formatEnumValue(type) }}</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="boardNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('boardUniversity') }}</span></span>
+                  Board/University <span class="required-badge">*</span>
+                </label>
+                <input type="text" id="boardNew" [(ngModel)]="newEducation.boardUniversity" name="boardNew" required class="form-control" placeholder="Enter board or university">
+              </div>
+              
+              <div class="form-group">
+                <label for="institutionNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('institutionName') }}</span></span>
+                  Institution Name <span class="required-badge">*</span>
+                </label>
+                <input type="text" id="institutionNew" [(ngModel)]="newEducation.institutionName" name="institutionNew" required class="form-control" placeholder="Enter institution name">
+              </div>
+              
+              <div class="form-group">
+                <label for="yearNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('passingYear') }}</span></span>
+                  Passing Year <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="number" id="yearNew" [(ngModel)]="newEducation.passingYear" name="yearNew" class="form-control" min="1950" [max]="currentYear" placeholder="e.g. 2020">
+              </div>
+              
+              <div class="form-group">
+                <label for="percentageNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('percentage') }}</span></span>
+                  Percentage (%) <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="number" id="percentageNew" [(ngModel)]="newEducation.percentage" name="percentageNew" class="form-control" min="0" max="100" step="0.01" placeholder="e.g. 85">
+              </div>
+              
+              <div class="form-group">
+                <label for="cgpaNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('cgpa') }}</span></span>
+                  CGPA <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="number" id="cgpaNew" [(ngModel)]="newEducation.cgpa" name="cgpaNew" class="form-control" min="0" max="10" step="0.01" placeholder="e.g. 8.5">
+              </div>
+              
+              <div class="form-group">
+                <label for="marksNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('marksObtained') }}</span></span>
+                  Marks Obtained <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="number" id="marksNew" [(ngModel)]="newEducation.marksObtained" name="marksNew" class="form-control" min="0" placeholder="e.g. 425">
+              </div>
+              
+              <div class="form-group">
+                <label for="totalMarksNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('totalMarks') }}</span></span>
+                  Total Marks <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="number" id="totalMarksNew" [(ngModel)]="newEducation.totalMarks" name="totalMarksNew" class="form-control" min="0" placeholder="e.g. 500">
+              </div>
+              
+              <div class="form-group">
+                <label for="rollNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('rollNumber') }}</span></span>
+                  Roll Number <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="text" id="rollNew" [(ngModel)]="newEducation.rollNumber" name="rollNew" class="form-control" placeholder="Enter roll number">
+              </div>
+              
+              <div class="form-group">
+                <label for="certNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('certificateNumber') }}</span></span>
+                  Certificate Number <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="text" id="certNew" [(ngModel)]="newEducation.certificateNumber" name="certNew" class="form-control" placeholder="Enter certificate number">
+              </div>
+              
+              <div class="form-group full-width">
+                <label for="subjectsNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('subjects') }}</span></span>
+                  Subjects <span class="optional-badge">(Optional)</span>
+                </label>
+                <input type="text" id="subjectsNew" [(ngModel)]="newEducation.subjects" name="subjectsNew" class="form-control" placeholder="Comma-separated subjects">
+              </div>
+              
+              <div class="form-group full-width">
+                <label for="remarksNew" class="form-label">
+                  <span class="label-icon"><span class="material-icons">{{ getFieldIcon('remarks') }}</span></span>
+                  Remarks <span class="optional-badge">(Optional)</span>
+                </label>
+                <textarea id="remarksNew" [(ngModel)]="newEducation.remarks" name="remarksNew" class="form-control" rows="2" placeholder="Any additional remarks"></textarea>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Records list - compact cards with color badges and structured info -->
+          <div class="education-list" *ngIf="educationDetails.length > 0">
+            <h5 class="records-label">Added Records</h5>
+            <div class="education-record-card" *ngFor="let edu of educationDetails; let i = index">
+              <div class="record-content">
+                <span class="type-badge" [ngClass]="getEducationTypeBadgeClass(edu.educationType)">
+                  {{ formatEnumValue(edu.educationType) }}
+                </span>
+                <div class="record-info">
+                  <div class="info-row" *ngIf="edu.boardUniversity">
+                    <span class="info-label">Board:</span>
+                    <span class="info-value">{{ edu.boardUniversity }}</span>
+                  </div>
+                  <div class="info-row" *ngIf="edu.institutionName">
+                    <span class="info-label">Institution:</span>
+                    <span class="info-value">{{ edu.institutionName }}</span>
+                  </div>
+                  <div class="info-row" *ngIf="edu.passingYear">
+                    <span class="info-label">Year:</span>
+                    <span class="info-value">{{ edu.passingYear }}</span>
+                  </div>
+                  <div class="info-row" *ngIf="getEducationScoreDisplay(edu)">
+                    <span class="info-label">Score:</span>
+                    <span class="info-value">{{ getEducationScoreDisplay(edu) }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="education-actions">
+                <button type="button" class="btn-edit" (click)="editEducation(i)" title="Edit">
+                  <span class="material-icons">edit</span>
+                  Edit
+                </button>
+                <button type="button" class="btn-remove" (click)="removeEducation(i)" title="Remove">
+                  <span class="material-icons">delete</span>
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Documents -->
+        <div class="step-content" *ngIf="currentStep === 3">
+          <h3 class="step-title">
+            <span class="material-icons">description</span>
+            Document Details
+          </h3>
+          <p class="step-description">Upload required documents</p>
+          
+          <div class="document-list">
+            <div class="document-item" *ngFor="let doc of documentDetails; let i = index">
+              <div class="document-header">
+                <div class="document-header-info">
+                  <span class="type-badge" [ngClass]="getDocumentTypeBadgeClass(doc.documentType)">
+                    {{ doc.documentType ? formatEnumValue(doc.documentType) : 'Document' }}
+                  </span>
+                  <div class="record-info document-record-info">
+                    <div class="info-row" *ngIf="doc.documentName">
+                      <span class="info-label">Name:</span>
+                      <span class="info-value">{{ doc.documentName }}</span>
+                    </div>
+                    <div class="info-row">
+                      <span class="info-label">File:</span>
+                      <span class="info-value" [class.status-uploaded]="doc.file || doc.filePath">
+                        {{ (doc.file || doc.filePath) ? (doc.file ? doc.file.name : 'Uploaded') : 'Not selected' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="btn-remove" (click)="removeDocument(i)" *ngIf="documentDetails.length > 0">
+                  <span class="material-icons">delete</span>
+                  Remove
+                </button>
+              </div>
+              
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Document Type <span class="required">*</span></label>
+                  <select [(ngModel)]="doc.documentType" [name]="'docType' + i" required class="form-control">
+                    <option value="">Select Type</option>
+                    <option *ngFor="let type of documentTypes" [value]="type">{{ formatEnumValue(type) }}</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label>Document Name <span class="required">*</span></label>
+                  <input type="text" [(ngModel)]="doc.documentName" [name]="'docName' + i" required class="form-control">
+                </div>
+                
+                <div class="form-group full-width">
+                  <label>Upload File</label>
+                  <input type="file" (change)="onFileSelected($event, i)" [name]="'file' + i" class="form-control file-input" accept=".pdf,.jpg,.jpeg,.png">
+                  <small class="file-info" *ngIf="doc.file">Selected: {{ doc.file.name }} ({{ (doc.file.size / 1024).toFixed(2) }} KB)</small>
+                </div>
+                
+                <div class="form-group">
+                  <label>Expiry Date</label>
+                  <input type="date" [(ngModel)]="doc.expiryDate" [name]="'expiry' + i" class="form-control">
+                </div>
+                
+                <div class="form-group full-width">
+                  <label>Remarks</label>
+                  <textarea [(ngModel)]="doc.remarks" [name]="'docRemarks' + i" class="form-control" rows="2"></textarea>
+                </div>
+              </div>
+            </div>
+            
+            <button type="button" class="btn-add" (click)="addDocument()">
+              <span class="material-icons">add</span>
+              Add Document
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Fees -->
+        <div class="step-content" *ngIf="currentStep === 4">
+          <h3 class="step-title">
+            <span class="material-icons">payments</span>
+            Fees Details
+          </h3>
+          <p class="step-description">Add fee structure and payment details</p>
+          
+          <div class="fees-list">
+            <div class="fee-item" *ngFor="let fee of feesDetails; let i = index">
+              <div class="fee-header">
+                <h4>Fee {{ i + 1 }}</h4>
+                <button type="button" class="btn-remove" (click)="removeFee(i)" *ngIf="feesDetails.length > 0">
+                  <span class="material-icons">delete</span>
+                </button>
+              </div>
+              
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Fee Type <span class="required">*</span></label>
+                  <select [(ngModel)]="fee.feeType" [name]="'feeType' + i" required class="form-control">
+                    <option value="">Select Type</option>
+                    <option *ngFor="let type of feeTypes" [value]="type">{{ formatEnumValue(type) }}</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label>Fee Name <span class="required">*</span></label>
+                  <input type="text" [(ngModel)]="fee.feeName" [name]="'feeName' + i" required class="form-control">
+                </div>
+                
+                <div class="form-group">
+                  <label>Amount <span class="required">*</span></label>
+                  <input type="number" [(ngModel)]="fee.amount" [name]="'amount' + i" (blur)="calculateFinalAmount(i)" required class="form-control" min="0" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                  <label>Discount Amount</label>
+                  <input type="number" [(ngModel)]="fee.discountAmount" [name]="'discount' + i" (blur)="calculateFinalAmount(i)" class="form-control" min="0" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                  <label>Discount %</label>
+                  <input type="number" [(ngModel)]="fee.discountPercentage" [name]="'discountPct' + i" (blur)="calculateFinalAmount(i)" class="form-control" min="0" max="100" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                  <label>Final Amount <span class="required">*</span></label>
+                  <input type="number" [(ngModel)]="fee.finalAmount" [name]="'finalAmount' + i" required class="form-control" readonly>
+                </div>
+                
+                <div class="form-group">
+                  <label>Payment Status</label>
+                  <select [(ngModel)]="fee.paymentStatus" [name]="'status' + i" (ngModelChange)="calculateFinalAmount(i)" class="form-control">
+                    <option *ngFor="let status of paymentStatuses" [value]="status">{{ formatEnumValue(status) }}</option>
+                  </select>
+                </div>
+                
+                <div class="form-group" *ngIf="fee.paymentStatus === 'PAID' || fee.paymentStatus === 'PARTIAL'">
+                  <label>Payment Mode <span class="required">*</span></label>
+                  <select [(ngModel)]="fee.paymentMode" [name]="'paymentMode' + i" class="form-control" required>
+                    <option value="">Select Payment Mode</option>
+                    <option *ngFor="let mode of paymentModes" [value]="mode">{{ formatEnumValue(mode) }}</option>
+                  </select>
+                </div>
+                
+                <div class="form-group" *ngIf="fee.paymentStatus === 'PAID' || fee.paymentStatus === 'PARTIAL'">
+                  <label>Paid Amount</label>
+                  <input type="number" [(ngModel)]="fee.paidAmount" [name]="'paidAmount' + i" (blur)="calculateFinalAmount(i)" class="form-control" min="0" step="0.01">
+                </div>
+                
+                <div class="form-group" *ngIf="fee.paymentStatus === 'PAID' || fee.paymentStatus === 'PARTIAL'">
+                  <label>Payment Date</label>
+                  <input type="date" [(ngModel)]="fee.paymentDate" [name]="'paymentDate' + i" class="form-control">
+                </div>
+                
+                <div class="form-group" *ngIf="fee.paymentStatus === 'PAID' || fee.paymentStatus === 'PARTIAL'">
+                  <label>Transaction ID</label>
+                  <input type="text" [(ngModel)]="fee.transactionId" [name]="'transactionId' + i" class="form-control" placeholder="Transaction/Reference ID">
+                </div>
+                
+                <div class="form-group" *ngIf="fee.paymentStatus === 'PAID' || fee.paymentStatus === 'PARTIAL'">
+                  <label>Receipt Number</label>
+                  <input type="text" [(ngModel)]="fee.receiptNumber" [name]="'receiptNumber' + i" class="form-control" placeholder="Receipt Number">
+                </div>
+                
+                <div class="form-group">
+                  <label>Due Date</label>
+                  <input type="date" [(ngModel)]="fee.dueDate" [name]="'dueDate' + i" class="form-control">
+                </div>
+                
+                <div class="form-group">
+                  <label>Due Amount</label>
+                  <input type="number" [(ngModel)]="fee.dueAmount" [name]="'dueAmount' + i" class="form-control" min="0" step="0.01" readonly>
+                </div>
+                
+                <div class="form-group">
+                  <label>Academic Year</label>
+                  <input type="number" [(ngModel)]="fee.academicYear" [name]="'academicYear' + i" class="form-control" min="2000" [max]="maxYear">
+                </div>
+                
+                <div class="form-group">
+                  <label>Semester</label>
+                  <input type="text" [(ngModel)]="fee.semester" [name]="'semester' + i" class="form-control">
+                </div>
+                
+                <div class="form-group full-width">
+                  <label>Remarks</label>
+                  <textarea [(ngModel)]="fee.remarks" [name]="'feeRemarks' + i" class="form-control" rows="2"></textarea>
+                </div>
+              </div>
+            </div>
+            
+            <button type="button" class="btn-add" (click)="addFee()">
+              <span class="material-icons">add</span>
+              Add Fee
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">Close</button>
+          
+          <div class="step-navigation">
+            <button type="button" class="btn btn-secondary" (click)="previousStep()" [disabled]="currentStep === 1">Previous</button>
+            
+            <!-- Save button for steps 2, 3, 4 -->
+            <button type="button" class="btn btn-success" (click)="saveCurrentStep()" 
+                    [disabled]="!isStepValid(currentStep) || isSavingStage || isLoading"
+                    *ngIf="currentStep >= 2 && currentStep <= 4 && !steps[currentStep - 1].completed">
+              <span class="spinner" *ngIf="isSavingStage"></span>
+              <span *ngIf="!isSavingStage">Save</span>
+            </button>
+            
+            <!-- Next button - enabled only after step is saved -->
+            <button type="button" class="btn btn-primary" (click)="moveToNextStep()" 
+                    [disabled]="currentStep === totalSteps || isSavingStage || !steps[currentStep - 1].completed || (currentStep === 1 && !registrationComplete)">Next</button>
+            
+            <!-- Register button for step 1 -->
+            <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="isLoading || !isStepValid(1)" *ngIf="currentStep === 1">
+              <span class="spinner" *ngIf="isLoading"></span>
+              <span>{{ isLoading ? 'Registering...' : (registrationComplete ? 'Registered!' : 'Register') }}</span>
+            </button>
+            
+            <!-- Complete Enrollment button for step 4 -->
+            <button type="button" class="btn btn-primary" (click)="completeEnrollment()" 
+                    [disabled]="!steps[3].completed || isLoading" 
+                    *ngIf="currentStep === 4 && steps[3].completed">Complete Enrollment</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

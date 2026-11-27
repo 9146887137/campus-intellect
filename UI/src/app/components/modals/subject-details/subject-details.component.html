@@ -1,0 +1,308 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content subject-details-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">menu_book</span>
+        </div>
+        <div>
+          <h2>{{ subject.name }}</h2>
+          <p class="modal-header__subtitle">{{ subject.code }} • {{ subject.teacher }} • {{ subject.room }}</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body subject-body">
+      <!-- Subject Info Card -->
+      <div class="info-card">
+        <div class="info-card-header">
+          <div class="info-icon-wrapper">
+            <span class="material-icons">info</span>
+          </div>
+          <h3 class="info-card-title">Subject Information</h3>
+        </div>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-icon">
+              <span class="material-icons">tag</span>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Subject Code</span>
+              <span class="info-value">{{ subject.code }}</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icon">
+              <span class="material-icons">star</span>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Credits</span>
+              <span class="info-value">{{ subject.credits }}</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icon">
+              <span class="material-icons">category</span>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Type</span>
+              <span class="info-value">{{ subject.type }}</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icon">
+              <span class="material-icons">business</span>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Department</span>
+              <span class="info-value">{{ subject.department }}</span>
+            </div>
+          </div>
+          <div class="info-item full-width">
+            <div class="info-icon">
+              <span class="material-icons">description</span>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Description</span>
+              <span class="info-value">{{ subject.description }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance Metrics -->
+      <div class="section">
+        <h3 class="section-title">
+          <span class="material-icons">trending_up</span>
+          Performance Metrics
+        </h3>
+        <div class="metrics-grid">
+          <div class="metric-card" *ngFor="let metric of performanceMetrics">
+            <div class="metric-header">
+              <span class="metric-label">{{ metric.label }}</span>
+              <span class="metric-trend" *ngIf="metric.trend === 'up'">
+                <span class="material-icons">arrow_upward</span>
+              </span>
+              <span class="metric-trend" *ngIf="metric.trend === 'down'">
+                <span class="material-icons">arrow_downward</span>
+              </span>
+            </div>
+            <div class="metric-value" [style.color]="getMetricColor(metric.percentage)">{{ metric.percentage }}%</div>
+            <div class="metric-bar">
+              <div class="metric-bar-fill" 
+                   [style.width.%]="metric.percentage"
+                   [style.background]="getMetricGradient(metric.percentage)"></div>
+            </div>
+            <div class="metric-detail">{{ metric.value }} / {{ metric.maxValue }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exam History -->
+      <div class="section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <span class="material-icons">history</span>
+            Exam History
+          </h3>
+          <div class="exam-stats">
+            <span class="stat-badge">
+              <span class="material-icons">quiz</span>
+              {{ examHistory.length }} Exams
+            </span>
+            <span class="stat-badge">
+              <span class="material-icons">trending_up</span>
+              Avg: {{ calculateOverallPercentage() }}%
+            </span>
+          </div>
+        </div>
+        <div class="exam-list">
+          <div class="exam-card" *ngFor="let exam of examHistory; let i = index">
+            <div class="exam-card-header">
+              <div class="exam-icon-wrapper" [style.background]="getMetricGradient(exam.percentage)">
+                <span class="material-icons">assignment</span>
+              </div>
+              <div class="exam-header-content">
+                <div class="exam-type-row">
+                  <h4 class="exam-type">{{ exam.examType }}</h4>
+                  <span class="exam-number">#{{ i + 1 }}</span>
+                </div>
+                <div class="exam-date-row">
+                  <span class="material-icons">event</span>
+                  <span class="exam-date">{{ exam.date }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="exam-scores">
+              <div class="score-card">
+                <div class="score-icon">
+                  <span class="material-icons">score</span>
+                </div>
+                <div class="score-content">
+                  <span class="score-label">Marks Obtained</span>
+                  <span class="score-value-large">{{ exam.marksObtained }}<span class="score-total">/{{ exam.totalMarks }}</span></span>
+                </div>
+              </div>
+              <div class="score-card">
+                <div class="score-icon" [style.color]="getMetricColor(exam.percentage)">
+                  <span class="material-icons">percent</span>
+                </div>
+                <div class="score-content">
+                  <span class="score-label">Percentage</span>
+                  <span class="score-value-large" [style.color]="getMetricColor(exam.percentage)">{{ exam.percentage }}%</span>
+                </div>
+              </div>
+              <div class="score-card grade-card">
+                <div class="score-icon">
+                  <span class="material-icons">grade</span>
+                </div>
+                <div class="score-content">
+                  <span class="score-label">Grade</span>
+                  <span class="grade-badge-large" [style.background]="getMetricGradient(exam.percentage)">
+                    {{ exam.grade }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="exam-progress">
+              <div class="progress-label">
+                <span>Performance</span>
+                <span>{{ exam.percentage }}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" 
+                     [style.width.%]="exam.percentage"
+                     [style.background]="getMetricGradient(exam.percentage)"></div>
+              </div>
+            </div>
+            <div class="exam-remarks" *ngIf="exam.remarks">
+              <div class="remarks-icon">
+                <span class="material-icons">comment</span>
+              </div>
+              <div class="remarks-content">
+                <span class="remarks-label">Teacher's Feedback</span>
+                <span class="remarks-text">{{ exam.remarks }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tasks -->
+      <div class="section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <span class="material-icons">task</span>
+            Tasks & Assignments
+          </h3>
+          <div class="task-filters">
+            <button 
+              class="filter-btn" 
+              [class.active]="taskFilter === 'all'"
+              (click)="setTaskFilter('all')">
+              All ({{ tasks.length }})
+            </button>
+            <button 
+              class="filter-btn" 
+              [class.active]="taskFilter === 'completed'"
+              (click)="setTaskFilter('completed')">
+              Completed ({{ getTaskCountByStatus('completed') }})
+            </button>
+            <button 
+              class="filter-btn" 
+              [class.active]="taskFilter === 'pending'"
+              (click)="setTaskFilter('pending')">
+              Pending ({{ getTaskCountByStatus('pending') }})
+            </button>
+            <button 
+              class="filter-btn" 
+              [class.active]="taskFilter === 'not_started'"
+              (click)="setTaskFilter('not_started')">
+              Not Started ({{ getTaskCountByStatus('not_started') }})
+            </button>
+          </div>
+        </div>
+        <div class="task-list">
+          <div class="task-card" *ngFor="let task of getFilteredTasks()">
+            <div class="task-card-left">
+              <div class="task-icon-wrapper" [style.background-color]="getStatusColor(task.status)">
+                <span class="material-icons">{{ getTypeIcon(task.type) }}</span>
+              </div>
+            </div>
+            <div class="task-card-right">
+              <div class="task-header">
+                <div class="task-title-row">
+                  <h4 class="task-title">{{ task.title }}</h4>
+                  <span class="task-type-badge">{{ task.type }}</span>
+                </div>
+                <div class="task-meta">
+                  <span class="task-status" [style.background-color]="getStatusColor(task.status)">
+                    <span class="material-icons">{{ task.status === 'completed' ? 'check_circle' : task.status === 'pending' ? 'schedule' : 'radio_button_unchecked' }}</span>
+                    {{ task.status.replace('_', ' ') }}
+                  </span>
+                  <span class="task-priority" [style.background-color]="getPriorityColor(task.priority)">
+                    <span class="material-icons">{{ task.priority === 'high' ? 'priority_high' : 'remove' }}</span>
+                    {{ task.priority }}
+                  </span>
+                </div>
+              </div>
+              <p class="task-description">{{ task.description }}</p>
+              <div class="task-footer">
+                <span class="task-due-date">
+                  <span class="material-icons">schedule</span>
+                  <span>Due: {{ task.dueDate }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming Activities -->
+      <div class="section">
+        <h3 class="section-title">
+          <span class="material-icons">event</span>
+          Upcoming Activities
+        </h3>
+        <div class="activities-list">
+          <div class="activity-card" *ngFor="let activity of upcomingActivities">
+            <div class="activity-icon-wrapper" [style.background]="getMetricGradient(75)">
+              <span class="material-icons">{{ getTypeIcon(activity.type) }}</span>
+            </div>
+            <div class="activity-content">
+              <div class="activity-header">
+                <h4 class="activity-title">{{ activity.title }}</h4>
+                <span class="activity-type-badge">{{ activity.type }}</span>
+              </div>
+              <p class="activity-description">{{ activity.description }}</p>
+              <div class="activity-meta">
+                <div class="activity-meta-item">
+                  <div class="meta-icon">
+                    <span class="material-icons">calendar_today</span>
+                  </div>
+                  <div class="meta-content">
+                    <span class="meta-label">Date</span>
+                    <span class="meta-value">{{ activity.date }}</span>
+                  </div>
+                </div>
+                <div class="activity-meta-item">
+                  <div class="meta-icon">
+                    <span class="material-icons">access_time</span>
+                  </div>
+                  <div class="meta-content">
+                    <span class="meta-label">Time</span>
+                    <span class="meta-value">{{ activity.time }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

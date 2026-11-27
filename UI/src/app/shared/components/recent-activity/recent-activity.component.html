@@ -1,0 +1,28 @@
+<div class="recent-activity-card">
+  <div class="activity-header" *ngIf="showHeader">
+    <h3 class="activity-title">
+      <span class="material-icons">history</span>
+      Recent activity
+    </h3>
+    <span class="activity-period">Last 7 days</span>
+  </div>
+  <div class="activity-list" [style.max-height]="maxHeight">
+    <div *ngIf="!activities || activities.length === 0" class="empty-state">
+      <span class="material-icons">inbox</span>
+      <p>No recent activity</p>
+    </div>
+    <div *ngFor="let activity of activities" class="activity-item">
+      <div class="avatar" [style.background]="getAvatarColor(activity)">
+        {{ getInitials(activity) }}
+      </div>
+      <div class="activity-content">
+        <div class="activity-title-row">
+          <span class="activity-type">{{ activity.title }}</span>
+          <span class="activity-time">{{ formatTimestamp(activity.createdTime) }}</span>
+        </div>
+        <p class="activity-desc">{{ activity.description }}</p>
+        <span class="actor-name">{{ activity.actorName || 'System' }}</span>
+      </div>
+    </div>
+  </div>
+</div>

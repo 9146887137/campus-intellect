@@ -1,0 +1,337 @@
+.dashboard {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+
+  // When Campus Agent is active: lock height to viewport, prevent full-page scroll
+  &--chat-view {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  &__nav-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 999;
+    @media (max-width: 768px) {
+      display: block;
+    }
+  }
+
+  &__main {
+    flex: 1;
+    margin-left: 260px;
+    transition: margin-left 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    min-width: 0;
+    background: #f9fafb;
+    padding: 0;
+    margin-right: 0;
+    width: calc(100% - 260px);
+    box-sizing: border-box;
+    padding-top: 70px;
+    position: relative;
+
+    // When Campus Agent (chat) is active: no full-page scroll, only chat messages scroll
+    .dashboard--chat-view & {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    // Ensure list views and department dashboards display full-screen
+    ::ng-deep app-students-list,
+    ::ng-deep app-teachers-list,
+    ::ng-deep app-groups-list,
+    ::ng-deep app-departments-list,
+    ::ng-deep app-meeting-events-calendar,
+    ::ng-deep app-admission-dashboard,
+    ::ng-deep app-accounting-dashboard,
+    ::ng-deep app-document-verification-dashboard,
+    ::ng-deep app-student-progress-list,
+    ::ng-deep app-attendance-dashboard {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      display: block !important;
+      overflow: auto;
+    }
+
+    @media (max-width: 768px) {
+      margin-left: 0 !important;
+      width: 100%;
+      padding-top: 70px;
+    }
+  }
+
+  /* When chat split view is active (form in right panel): hide nav, header; full width */
+  &.hide-navigation &__main {
+    margin-left: 0 !important;
+    width: 100% !important;
+    padding-top: 0 !important;
+  }
+
+  &.navigation-collapsed &__main {
+    margin-left: 64px;
+    width: calc(100% - 64px);
+  }
+
+  &__content-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+
+    .dashboard--chat-view & {
+      overflow: hidden;
+      min-height: 0;
+    }
+  }
+
+  &__container {
+    width: 100%;
+    margin: 0;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+
+  &__stats {
+    margin-bottom: 20px;
+  }
+
+  &__stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+
+    @media (max-width: 1200px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: stretch;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 1024px) {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+  }
+
+  &__content + &__content {
+    margin-top: 0;
+  }
+
+  &__section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    align-items: stretch;
+
+    &--full {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* AI Agent mode: header hidden, so remove reserved top spacing */
+.dashboard.ai-agent-mode {
+  .dashboard__main {
+    padding-top: 0 !important;
+  }
+}
+
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #f9fafb;
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: #6b7280;
+
+    .material-icons {
+      font-size: 48px;
+      color: #3b82f6;
+    }
+
+    p {
+      font-size: 16px;
+      margin: 0;
+    }
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+// ── Student welcome card ───────────────────────────────────────────────────────
+.dashboard__welcome-card {
+  padding: 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 14px;
+  color: white;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+
+  h2 {
+    margin: 0 0 8px 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 0.95rem;
+  }
+}
+
+// ── Campus AI - Light style, matches stats cards ───────────────────────────────
+.ai-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-top-width: 3px;
+  border-top-color: #7c3aed;
+  border-radius: 14px;
+  cursor: pointer;
+  overflow: hidden;
+  align-self: stretch;
+  min-height: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.25s ease,
+              border-color 0.25s ease;
+  outline: none;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: transparent;
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.15);
+
+    .ai-card__icon-wrap {
+      background: #7c3aed;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+
+      .material-icons {
+        color: #ffffff;
+      }
+    }
+
+    .ai-card__badge {
+      background: #f5f3ff;
+      color: #7c3aed;
+    }
+  }
+
+  &:active {
+    transform: translateY(-1px);
+  }
+
+  &__badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 10px;
+    background: #f5f3ff;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #7c3aed;
+    letter-spacing: 0.5px;
+    z-index: 2;
+    transition: all 0.25s ease;
+  }
+
+  &__icon-wrap {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: #ede9fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+
+    .material-icons {
+      font-size: 24px;
+      color: #7c3aed;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  &__label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin: 0 0 6px 0;
+  }
+
+  &__title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  &__sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    margin: 0;
+  }
+}
+

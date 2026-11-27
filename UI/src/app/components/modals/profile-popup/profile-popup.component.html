@@ -1,0 +1,251 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="profile-modal" (click)="$event.stopPropagation()">
+    <button class="close-btn" (click)="close(); $event.stopPropagation()">
+      <span class="material-icons">close</span>
+    </button>
+
+    <div class="profile-header">
+      <div class="profile-avatar">
+        <span>{{ getInitials() }}</span>
+      </div>
+      <div class="profile-info">
+        <h2>{{ getUserDisplayName() }}</h2>
+        <p *ngIf="user.email">{{ user.email }}</p>
+      </div>
+    </div>
+
+    <div class="profile-content">
+      <!-- Student Information (visible when logged in as student) -->
+      <div class="profile-section" *ngIf="isStudent && studentProfile">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="material-icons">school</span>
+            <h3>Student Details</h3>
+          </div>
+        </div>
+        <div class="info-grid">
+          <div class="info-item" *ngIf="studentProfile.studentId">
+            <span class="material-icons">badge</span>
+            <div>
+              <label>Student ID</label>
+              <p>{{ studentProfile.studentId }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.dateOfBirth">
+            <span class="material-icons">calendar_today</span>
+            <div>
+              <label>Date of Birth</label>
+              <p>{{ studentProfile.dateOfBirth }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.gender">
+            <span class="material-icons">person</span>
+            <div>
+              <label>Gender</label>
+              <p>{{ studentProfile.gender }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.bloodGroup">
+            <span class="material-icons">bloodtype</span>
+            <div>
+              <label>Blood Group</label>
+              <p>{{ studentProfile.bloodGroup }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.phoneNumber">
+            <span class="material-icons">phone</span>
+            <div>
+              <label>Phone</label>
+              <p>{{ studentProfile.phoneNumber }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.address">
+            <span class="material-icons">location_on</span>
+            <div>
+              <label>Address</label>
+              <p>{{ studentProfile.address }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.fatherName">
+            <span class="material-icons">family_restroom</span>
+            <div>
+              <label>Father's Name</label>
+              <p>{{ studentProfile.fatherName }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.motherName">
+            <span class="material-icons">family_restroom</span>
+            <div>
+              <label>Mother's Name</label>
+              <p>{{ studentProfile.motherName }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.departmentName">
+            <span class="material-icons">account_balance</span>
+            <div>
+              <label>Department</label>
+              <p>{{ studentProfile.departmentName }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="studentProfile.className">
+            <span class="material-icons">class</span>
+            <div>
+              <label>Class</label>
+              <p>{{ studentProfile.className }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="material-icons">business</span>
+            <h3>Institute Information</h3>
+          </div>
+          <button class="update-btn" (click)="toggleEditMode()" *ngIf="!isEditMode && !isStudent">
+            <span class="material-icons">edit</span>
+            <span>Update</span>
+          </button>
+        </div>
+
+        <div class="info-grid" *ngIf="!isEditMode">
+          <div class="info-item">
+            <span class="material-icons">business</span>
+            <div>
+              <label>Name</label>
+              <p>{{ institute.name || (studentProfile?.institutionName) || '—' }}</p>
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="material-icons">location_on</span>
+            <div>
+              <label>Address</label>
+              <p>{{ institute.address }}</p>
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="material-icons">email</span>
+            <div>
+              <label>Email</label>
+              <p>{{ institute.email }}</p>
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="material-icons">phone</span>
+            <div>
+              <label>Phone</label>
+              <p>{{ institute.phoneNumber }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="institute.city">
+            <span class="material-icons">location_city</span>
+            <div>
+              <label>City</label>
+              <p>{{ institute.city }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="institute.state">
+            <span class="material-icons">map</span>
+            <div>
+              <label>State</label>
+              <p>{{ institute.state }}</p>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="institute.principalName">
+            <span class="material-icons">person</span>
+            <div>
+              <label>Principal</label>
+              <p>{{ institute.principalName }}</p>
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="material-icons">check_circle</span>
+            <div>
+              <label>Status</label>
+              <span class="status-badge status-active">{{ institute.status }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="edit-form" *ngIf="isEditMode">
+          <div class="form-group">
+            <label>Institute Name</label>
+            <input type="text" [(ngModel)]="institute.name" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Address</label>
+            <input type="text" [(ngModel)]="institute.address" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" [(ngModel)]="institute.email" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" [(ngModel)]="institute.phoneNumber" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>City</label>
+            <input type="text" [(ngModel)]="institute.city" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>State</label>
+            <input type="text" [(ngModel)]="institute.state" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Pincode</label>
+            <input type="text" [(ngModel)]="institute.pincode" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Website</label>
+            <input type="url" [(ngModel)]="institute.website" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Principal Name</label>
+            <input type="text" [(ngModel)]="institute.principalName" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Principal Email</label>
+            <input type="email" [(ngModel)]="institute.principalEmail" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Principal Phone</label>
+            <input type="tel" [(ngModel)]="institute.principalPhone" class="form-input">
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="material-icons">language</span>
+            <h3>Language Preferences</h3>
+          </div>
+        </div>
+        <div class="language-grid">
+          <button 
+            *ngFor="let lang of languages" 
+            class="language-option"
+            [class.selected]="selectedLanguage === lang.name"
+            (click)="selectLanguage(lang.name)">
+            <span class="flag">{{ lang.flag }}</span>
+            <span>{{ lang.name }}</span>
+            <span class="material-icons check-icon" *ngIf="selectedLanguage === lang.name">check</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button class="logout-btn" (click)="logout()" *ngIf="!isEditMode">
+          <span class="material-icons">logout</span>
+          <span>Logout</span>
+        </button>
+        <button class="btn-cancel" (click)="toggleEditMode()" *ngIf="isEditMode">Cancel</button>
+        <button class="btn-save-profile" (click)="isEditMode ? updateInstitute() : saveProfile()" [disabled]="isEditMode ? isLoading : isSaving">
+          {{ (isEditMode ? isLoading : isSaving) ? 'Saving...' : 'Save' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

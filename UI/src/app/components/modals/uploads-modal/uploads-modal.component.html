@@ -1,0 +1,81 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">cloud_upload</span>
+        </div>
+        <div>
+          <h2>Upload Files</h2>
+          <p class="modal-header__subtitle">Upload documents and files</p>
+          <p class="modal-header__ai-hint" *ngIf="aiUploadTitle || aiUploadDescription">
+            <ng-container *ngIf="aiUploadTitle"><strong>{{ aiUploadTitle }}</strong></ng-container>
+            <ng-container *ngIf="aiUploadDescription"> — {{ aiUploadDescription }}</ng-container>
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" (click)="refresh()" title="Refresh">
+          <span class="material-icons">refresh</span>
+        </button>
+        <button class="close-btn" (click)="close(); $event.stopPropagation()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="upload-area">
+        <input
+          type="file"
+          id="fileInput"
+          multiple
+          (change)="onFileSelected($event)"
+          style="display: none;">
+        <label for="fileInput" class="upload-label">
+          <span class="material-icons">cloud_upload</span>
+          <p>Click to upload or drag and drop</p>
+          <span class="upload-hint">PDF, DOC, DOCX, XLS, XLSX (Max 10MB)</span>
+        </label>
+      </div>
+
+      <div class="files-list" *ngIf="selectedFiles.length > 0">
+        <h3>Selected Files:</h3>
+        <div class="file-item" *ngFor="let file of selectedFiles; let i = index">
+          <div class="file-info">
+            <span class="material-icons">description</span>
+            <div>
+              <p class="file-name">{{ file.name }}</p>
+              <p class="file-size">{{ formatFileSize(file.size) }}</p>
+            </div>
+          </div>
+          <button class="remove-btn" (click)="removeFile(i)">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="upload-history" *ngIf="uploadHistory.length > 0">
+        <h3>Recent Uploads</h3>
+        <div class="history-list">
+          <div class="history-item" *ngFor="let item of uploadHistory">
+            <div class="history-item__info">
+              <span class="material-icons">description</span>
+              <div>
+                <p class="history-item__name">{{ item.fileName }}</p>
+                <p class="history-item__meta">{{ item.uploadedAt }} • {{ item.size }}</p>
+              </div>
+            </div>
+            <span class="history-item__status status-completed">{{ item.status }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-cancel" (click)="close()">Close</button>
+        <button type="button" class="btn btn-primary" (click)="uploadFiles()">Upload</button>
+      </div>
+    </div>
+  </div>
+</div>
+

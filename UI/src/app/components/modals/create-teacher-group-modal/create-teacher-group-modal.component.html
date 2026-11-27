@@ -1,0 +1,151 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">groups</span>
+        </div>
+        <div>
+          <h2>Create New Teacher Group</h2>
+          <p class="modal-header__subtitle">Create a new collaboration group for teachers</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form (ngSubmit)="onSubmit()" #createGroupForm="ngForm" [class.loading]="isLoading">
+        <!-- Group Name Field -->
+        <div class="form-field">
+          <label for="groupName">Group Name</label>
+          <input
+            type="text"
+            id="groupName"
+            name="groupName"
+            [(ngModel)]="groupName"
+            placeholder="e.g., Grade 10 Science"
+            required
+            class="form-input"
+          />
+        </div>
+
+        <!-- Group Description Field -->
+        <div class="form-field">
+          <label for="groupDescription">Group Description</label>
+          <textarea
+            id="groupDescription"
+            name="groupDescription"
+            [(ngModel)]="groupDescription"
+            placeholder="Provide details about the purpose of this group..."
+            rows="4"
+            class="form-textarea"
+          ></textarea>
+        </div>
+
+        <!-- Department Selection -->
+        <div class="form-field">
+          <label for="departmentId">Department *</label>
+          <select
+            id="departmentId"
+            name="departmentId"
+            [(ngModel)]="selectedDepartmentId"
+            (ngModelChange)="onDepartmentChange()"
+            required
+            class="form-input"
+            [disabled]="isLoadingDepartments">
+            <option [value]="null">{{ isLoadingDepartments ? 'Loading departments...' : 'Select Department' }}</option>
+            <option *ngFor="let dept of departments" [value]="dept.id">
+              {{ dept.name }} ({{ dept.departmentCode }})
+            </option>
+          </select>
+        </div>
+
+        <!-- Add Members Section -->
+        <div class="form-field">
+          <label for="memberSearch">Add Members</label>
+          <div class="search-wrapper">
+            <span class="material-icons search-icon">search</span>
+            <input
+              type="text"
+              id="memberSearch"
+              name="memberSearch"
+              [(ngModel)]="memberSearch"
+              (input)="onSearchMembers()"
+              placeholder="Search by name or department..."
+              class="form-input search-input"
+            />
+          </div>
+
+          <!-- Loading Indicator for Teachers -->
+          <div class="loading-indicator" *ngIf="isLoadingTeachers">
+            <span class="material-icons spin">refresh</span>
+            <span>Loading teachers...</span>
+          </div>
+
+          <!-- Search Results Dropdown -->
+          <div class="search-results" *ngIf="filteredMembers.length > 0 && memberSearch && !isLoadingTeachers">
+            <div
+              class="search-result-item"
+              *ngFor="let member of filteredMembers"
+              (click)="addMember(member)"
+            >
+              <div class="member-avatar">
+                <span>{{ getInitials(member.name) }}</span>
+              </div>
+              <div class="member-info">
+                <div class="member-name">{{ member.name }}</div>
+                <div class="member-department">{{ member.department }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- No Results Message -->
+          <div class="no-results" *ngIf="memberSearch && filteredMembers.length === 0 && !isLoadingTeachers && allTeachers.length > 0">
+            <span class="material-icons">search_off</span>
+            <span>No teachers found matching "{{ memberSearch }}"</span>
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-state" *ngIf="!isLoadingTeachers && allTeachers.length === 0">
+            <span class="material-icons">people_outline</span>
+            <span>No teachers available</span>
+          </div>
+
+          <!-- Selected Members -->
+          <div class="selected-members" *ngIf="selectedMembers.length > 0">
+            <div class="selected-members-label">
+              SELECTED MEMBERS ({{ selectedMembers.length }})
+            </div>
+            <div class="member-tags">
+              <div class="member-tag" *ngFor="let member of selectedMembers">
+                <div class="member-avatar-small">
+                  <span>{{ getInitials(member.name) }}</span>
+                </div>
+                <span class="member-tag-name">{{ member.name }}</span>
+                <button
+                  type="button"
+                  class="remove-member-btn"
+                  (click)="removeMember(member)"
+                  [disabled]="isLoading"
+                >
+                  <span class="material-icons">close</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()" [disabled]="isLoading">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!groupName || !selectedDepartmentId || selectedMembers.length === 0 || isLoading || isLoadingTeachers">
+            <span class="spinner" *ngIf="isLoading"></span>
+            <span>{{ isLoading ? 'Creating...' : 'Create Group' }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,88 @@
+.component-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  background: white;
+  border-left: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 10;
+
+  &__header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f9fafb;
+    flex-shrink: 0;
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6b7280;
+      transition: all 0.2s;
+      width: 28px;
+      height: 28px;
+
+      &:hover {
+        background: #e5e7eb;
+        color: #111827;
+      }
+
+      .material-icons {
+        font-size: 20px;
+      }
+    }
+  }
+
+  &__content {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    background: white;
+
+    // Override modal styles when inside chat layout
+    ::ng-deep .modal-overlay {
+      position: static !important;
+      background: transparent !important;
+      padding: 0 !important;
+      display: block !important;
+    }
+
+    ::ng-deep .list-modal,
+    ::ng-deep .modal-content {
+      position: static !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+
+    ::ng-deep .modal-header {
+      display: none !important;
+    }
+
+    ::ng-deep .task-header {
+      display: none !important;
+    }
+  }
+}
+

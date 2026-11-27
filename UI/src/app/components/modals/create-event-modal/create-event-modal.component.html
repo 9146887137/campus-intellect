@@ -1,0 +1,206 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">event</span>
+        </div>
+        <div>
+          <h2>{{ isEditMode ? 'Edit Event' : 'Create Event' }}</h2>
+          <p class="modal-header__subtitle">
+            {{ isEditMode ? 'Update meeting event details' : 'Schedule a new event on the calendar.' }}
+          </p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form (ngSubmit)="onSubmit()" #eventForm="ngForm">
+
+        <!-- Event Title -->
+        <div class="form-group">
+          <label for="title" class="form-label">
+            <span class="label-icon"><span class="material-icons">title</span></span>
+            Event Title <span class="required-badge">*</span>
+          </label>
+          <input type="text" id="title" name="title" [(ngModel)]="formData.title"
+            required minlength="2" maxlength="255"
+            class="form-control" placeholder="e.g., Annual Science Fair">
+        </div>
+
+        <!-- Date (full row) -->
+        <div class="form-group">
+          <label for="date" class="form-label">
+            <span class="label-icon"><span class="material-icons">calendar_today</span></span>
+            Date <span class="required-badge">*</span>
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon-left"><span class="material-icons">calendar_month</span></span>
+            <input type="date" id="date" name="date" [(ngModel)]="formData.date"
+              required class="form-control form-control--icon-left">
+          </div>
+        </div>
+
+        <!-- Start Time + End Time side by side -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="startTime" class="form-label">
+              <span class="label-icon"><span class="material-icons">schedule</span></span>
+              Start Time <span class="required-badge">*</span>
+            </label>
+            <div class="time-input-wrap">
+              <span class="time-icon"><span class="material-icons">access_time</span></span>
+              <input type="time" id="startTime" name="startTime"
+                [(ngModel)]="formData.startTime" required
+                class="form-control form-control--time">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="endTime" class="form-label">
+              <span class="label-icon"><span class="material-icons">schedule</span></span>
+              End Time
+              <span class="label-optional">(optional)</span>
+            </label>
+            <div class="time-input-wrap">
+              <span class="time-icon"><span class="material-icons">access_time</span></span>
+              <input type="time" id="endTime" name="endTime"
+                [(ngModel)]="formData.endTime"
+                class="form-control form-control--time">
+            </div>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="form-group">
+          <label for="location" class="form-label">
+            <span class="label-icon"><span class="material-icons">location_on</span></span>
+            Location <span class="required-badge">*</span>
+          </label>
+          <input type="text" id="location" name="location" [(ngModel)]="formData.location"
+            required minlength="2" maxlength="255"
+            class="form-control" placeholder="e.g., Main Auditorium">
+        </div>
+
+        <!-- Expected Attendees -->
+        <div class="form-group">
+          <label for="expectedAttendees" class="form-label">
+            <span class="label-icon"><span class="material-icons">people</span></span>
+            Expected Attendees
+          </label>
+          <input type="number" id="expectedAttendees" name="expectedAttendees"
+            [(ngModel)]="formData.expectedAttendees"
+            class="form-control" min="1" max="99999" placeholder="e.g., 200">
+        </div>
+
+        <!-- Invite Teacher Groups — dropdown -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="label-icon"><span class="material-icons">group</span></span>
+            Invite Teacher Groups
+          </label>
+
+          <div class="groups-dropdown" *ngIf="!isLoadingGroups">
+
+            <!-- Trigger -->
+            <button type="button" class="groups-dropdown__trigger"
+                    [class.groups-dropdown__trigger--open]="isGroupDropdownOpen"
+                    [class.groups-dropdown__trigger--has-value]="selectedGroupIds.length > 0"
+                    (click)="toggleGroupDropdown()">
+              <span class="material-icons groups-dropdown__trigger-icon">group</span>
+              <span class="groups-dropdown__trigger-label">{{ getSelectedGroupsLabel() }}</span>
+
+              <!-- Selected count badge -->
+              <span class="groups-dropdown__count" *ngIf="selectedGroupIds.length > 0">
+                {{ selectedGroupIds.length }}
+              </span>
+
+              <span class="material-icons groups-dropdown__chevron">
+                {{ isGroupDropdownOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}
+              </span>
+            </button>
+
+            <!-- Selected pills row (shown when closed + something selected) -->
+            <div class="groups-dropdown__pills" *ngIf="!isGroupDropdownOpen && selectedGroupIds.length > 0">
+              <span class="groups-dropdown__pill"
+                    *ngFor="let id of selectedGroupIds"
+                    (click)="toggleGroup(id); $event.stopPropagation()">
+                {{ getGroupName(id) }}
+                <span class="material-icons">close</span>
+              </span>
+            </div>
+
+            <!-- Dropdown panel -->
+            <div class="groups-dropdown__panel" *ngIf="isGroupDropdownOpen">
+              <div class="groups-dropdown__empty" *ngIf="teacherGroups.length === 0">
+                <span class="material-icons">info</span>
+                No teacher groups found.
+              </div>
+
+              <div class="groups-dropdown__option"
+                   [class.groups-dropdown__option--selected]="isGroupSelected(group.id)"
+                   *ngFor="let group of teacherGroups"
+                   (click)="toggleGroup(group.id); $event.stopPropagation()">
+                <span class="groups-dropdown__option-check"
+                      [class.groups-dropdown__option-check--on]="isGroupSelected(group.id)">
+                  <span class="material-icons" *ngIf="isGroupSelected(group.id)">check</span>
+                </span>
+                <span class="groups-dropdown__option-name">{{ group.groupName }}</span>
+                <span class="groups-dropdown__option-count">{{ group.memberCount }} members</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="loading-groups" *ngIf="isLoadingGroups">
+            <span class="material-icons spin-slow">sync</span> Loading groups…
+          </div>
+        </div>
+
+        <!-- Description / Agenda -->
+        <div class="form-group form-group--description">
+          <div class="form-label-row">
+            <label for="description" class="form-label">
+              <span class="label-icon"><span class="material-icons">description</span></span>
+              Description / Agenda
+            </label>
+            <button type="button" class="btn-generate-content"
+                    (click)="generateAgenda()"
+                    [disabled]="isGeneratingAgenda || !formData.title?.trim()"
+                    title="Generate event agenda from title">
+              <span class="material-icons" *ngIf="!isGeneratingAgenda">auto_awesome</span>
+              <span class="spinner-small" *ngIf="isGeneratingAgenda"></span>
+              <span *ngIf="!isGeneratingAgenda">Generate agenda</span>
+            </button>
+          </div>
+          <textarea id="description" name="description"
+            [(ngModel)]="formData.description"
+            class="form-control form-textarea"
+            placeholder="Enter event description or agenda"
+            rows="4"></textarea>
+        </div>
+
+        <!-- Publish option -->
+        <div class="form-group publish-option" *ngIf="!isEditMode">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="formData.publishNow" name="publishNow">
+            <span>Publish immediately (show on calendar)</span>
+          </label>
+          <p class="form-hint">If unchecked, event will be saved as draft. You can publish it later.</p>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading || eventForm.invalid">
+            <span *ngIf="!isLoading">{{ isEditMode ? 'Update Event' : 'Create Event' }}</span>
+            <span *ngIf="isLoading" class="spinner"></span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>

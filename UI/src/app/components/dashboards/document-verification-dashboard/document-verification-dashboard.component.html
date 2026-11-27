@@ -1,0 +1,250 @@
+<div class="document-verification-dashboard">
+  <div class="loading-spinner" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading dashboard data...</p>
+  </div>
+
+  <div class="dashboard-content" *ngIf="!isLoading">
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+      <div class="summary-card">
+        <div class="card-icon total">
+          <span class="material-icons">description</span>
+        </div>
+        <div class="card-content">
+          <h4>Total Documents</h4>
+          <p class="count">{{ dashboard?.totalDocuments || 0 }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon verified">
+          <span class="material-icons">verified</span>
+        </div>
+        <div class="card-content">
+          <h4>Verified</h4>
+          <p class="count">{{ dashboard?.verifiedDocuments || 0 }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon pending">
+          <span class="material-icons">pending</span>
+        </div>
+        <div class="card-content">
+          <h4>Pending</h4>
+          <p class="count">{{ dashboard?.pendingVerification || 0 }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon rejected">
+          <span class="material-icons">cancel</span>
+        </div>
+        <div class="card-content">
+          <h4>Rejected</h4>
+          <p class="count">{{ dashboard?.rejectedDocuments || 0 }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon expired">
+          <span class="material-icons">schedule</span>
+        </div>
+        <div class="card-content">
+          <h4>Expiring Soon</h4>
+          <p class="count">{{ dashboard?.expiringSoonCount || 0 }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <!-- Status Pie Chart -->
+      <div class="chart-card">
+        <h3>Verification Status Distribution</h3>
+        <div class="chart-container">
+          <canvas baseChart
+                  [data]="statusChartData"
+                  [type]="statusChartType"
+                  [options]="statusChartOptions">
+          </canvas>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item">
+            <span class="legend-color" style="background: #66BB6A;"></span>
+            <span>Verified: {{ (dashboard?.statusChart?.verifiedPercentage || 0) | number:'1.1-1' }}%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background: #FFA726;"></span>
+            <span>Pending: {{ (dashboard?.statusChart?.pendingPercentage || 0) | number:'1.1-1' }}%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background: #EF5350;"></span>
+            <span>Rejected: {{ (dashboard?.statusChart?.rejectedPercentage || 0) | number:'1.1-1' }}%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background: #9E9E9E;"></span>
+            <span>Expired: {{ (dashboard?.statusChart?.expiredPercentage || 0) | number:'1.1-1' }}%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Document Type Bar Chart -->
+      <div class="chart-card">
+        <h3>Document Type Breakdown</h3>
+        <div class="chart-container">
+          <canvas baseChart
+                  [data]="documentTypeChartData"
+                  [type]="documentTypeChartType"
+                  [options]="documentTypeChartOptions">
+          </canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verification Trends -->
+    <div class="chart-card full-width">
+      <h3>Weekly Verification Trends</h3>
+      <div class="chart-container">
+        <canvas baseChart
+                [data]="trendChartData"
+                [type]="trendChartType"
+                [options]="trendChartOptions">
+        </canvas>
+      </div>
+    </div>
+
+    <!-- Pending Documents List -->
+    <div class="pending-documents-card">
+      <div class="card-header">
+        <h3>
+          <span class="material-icons">pending</span>
+          Pending Document Verification ({{ dashboard?.pendingDocuments?.length || 0 }})
+        </h3>
+      </div>
+      <div class="table-container">
+        <table class="documents-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Document Type</th>
+              <th>Document Name</th>
+              <th>Uploaded Date</th>
+              <th>Days Pending</th>
+              <th>Department</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let doc of dashboard?.pendingDocuments || []">
+              <td>
+                <div class="student-info">
+                  <strong>{{ doc.studentName }}</strong>
+                  <span class="student-code">{{ doc.studentCode }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="doc-type-badge">{{ getDocumentTypeLabel(doc.documentType) }}</span>
+              </td>
+              <td>{{ doc.documentName }}</td>
+              <td>{{ doc.uploadedDate | date:'shortDate' }}</td>
+              <td>
+                <span class="days-pending" [class]="getUrgencyClass(doc.daysPending)">
+                  {{ doc.daysPending }} days
+                </span>
+              </td>
+              <td>{{ doc.departmentName || 'N/A' }}</td>
+              <td>
+                <button class="btn-action verify" title="Verify Document">
+                  <span class="material-icons">check_circle</span>
+                </button>
+                <button class="btn-action reject" title="Reject Document">
+                  <span class="material-icons">cancel</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty-state" *ngIf="!dashboard?.pendingDocuments || dashboard?.pendingDocuments?.length === 0">
+          <span class="material-icons">inbox</span>
+          <p>No pending documents</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expiring Soon -->
+    <div class="expiring-card" *ngIf="(dashboard?.expiringSoon?.length ?? 0) > 0">
+      <div class="card-header">
+        <h3>
+          <span class="material-icons">schedule</span>
+          Documents Expiring Soon ({{ dashboard?.expiringSoonCount || 0 }})
+        </h3>
+      </div>
+      <div class="table-container">
+        <table class="expiring-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Document Type</th>
+              <th>Document Name</th>
+              <th>Expiry Date</th>
+              <th>Days Until Expiry</th>
+              <th>Department</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let doc of dashboard?.expiringSoon || []">
+              <td>
+                <div class="student-info">
+                  <strong>{{ doc.studentName }}</strong>
+                  <span class="student-code">{{ doc.studentCode }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="doc-type-badge">{{ getDocumentTypeLabel(doc.documentType) }}</span>
+              </td>
+              <td>{{ doc.documentName }}</td>
+              <td>{{ doc.expiryDate | date:'shortDate' }}</td>
+              <td>
+                <span class="days-until" [class]="getUrgencyClass(doc.daysUntilExpiry)">
+                  {{ doc.daysUntilExpiry }} days
+                </span>
+              </td>
+              <td>{{ doc.departmentName || 'N/A' }}</td>
+              <td>
+                <button class="btn-action" title="Send Reminder">
+                  <span class="material-icons">notifications</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Department Statistics -->
+    <div class="department-stats-card" *ngIf="dashboard?.departmentStats && (dashboard?.departmentStats?.length ?? 0) > 0">
+      <h3>Department-wise Verification Statistics</h3>
+        <div class="department-grid">
+          <div class="department-item" *ngFor="let dept of dashboard?.departmentStats || []; trackBy: trackByDeptId">
+          <div class="dept-header">
+            <h4>{{ dept.departmentName || 'Unknown Department' }}</h4>
+            <span class="verification-badge">{{ (dept.verificationPercentage || 0) | number:'1.1-1' }}%</span>
+          </div>
+          <div class="dept-stats">
+            <div class="dept-stat">
+              <span class="label">Total:</span>
+              <span class="value">{{ dept.totalDocuments || 0 }}</span>
+            </div>
+            <div class="dept-stat">
+              <span class="label">Verified:</span>
+              <span class="value success">{{ dept.verifiedDocuments || 0 }}</span>
+            </div>
+            <div class="dept-stat">
+              <span class="label">Pending:</span>
+              <span class="value warning">{{ dept.pendingDocuments || 0 }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

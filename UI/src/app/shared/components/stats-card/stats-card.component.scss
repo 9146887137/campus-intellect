@@ -1,0 +1,263 @@
+@keyframes statusDotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes iconBounce {
+  0%   { transform: scale(0.55); opacity: 0; }
+  60%  { transform: scale(1.15); opacity: 1; }
+  80%  { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulseRing {
+  0%   { transform: scale(1);    opacity: 0.6; }
+  100% { transform: scale(1.9);  opacity: 0; }
+}
+
+@keyframes bgIconFloat {
+  0%, 100% { transform: translateY(0)    rotate(-10deg); }
+  50%       { transform: translateY(-6px) rotate(-10deg); }
+}
+
+// ─── Base card ───────────────────────────────────────────────────────────────
+.stats-card {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-top-width: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.25s ease,
+              border-color 0.25s ease;
+  position: relative;
+  overflow: hidden;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: transparent;
+
+    .stats-card__bg-icon { opacity: 0.13; }
+
+    .stats-card__icon-pulse {
+      animation: pulseRing 0.85s ease-out forwards;
+    }
+  }
+
+  // ── Ghost background icon ─────────────────────────────────────────────
+  &__bg-icon {
+    position: absolute;
+    right: -12px;
+    bottom: -12px;
+    pointer-events: none;
+    opacity: 0.07;
+    animation: bgIconFloat 5s ease-in-out infinite;
+    transition: opacity 0.3s ease;
+
+    .material-icons {
+      font-size: 90px;
+      display: block;
+      line-height: 1;
+    }
+  }
+
+  // ── Icon container ────────────────────────────────────────────────────
+  &__icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    animation: iconBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
+    .material-icons {
+      font-size: 24px;
+      color: white;
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  // ── Pulse ring (shown on hover) ───────────────────────────────────────
+  &__icon-pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+  }
+
+  // ── Content ───────────────────────────────────────────────────────────
+  &__content {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  &__title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    margin: 0 0 6px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  &__value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0 0 5px 0;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__subtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 20px;
+    padding: 3px 9px 3px 6px;
+  }
+
+  &__status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+    animation: statusDotPulse 2s ease-in-out infinite;
+  }
+
+  &__subtitle-text {
+    font-size: 11.5px;
+    color: #6b7280;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  // ── Trend badge ───────────────────────────────────────────────────────
+  &__trend {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    z-index: 2;
+
+    .trend-up,
+    .trend-down {
+      padding: 3px 8px 3px 5px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .trend-icon { font-size: 13px !important; }
+
+    .trend-up {
+      color: #059669;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .trend-down {
+      color: #dc2626;
+      background: rgba(239, 68, 68, 0.12);
+    }
+  }
+
+  // ─── Colour variants ──────────────────────────────────────────────────
+  &--primary {
+    background: rgba(59, 130, 246, 0.04);
+    border-top-color: #3b82f6;
+    &:hover { box-shadow: 0 10px 28px rgba(59, 130, 246, 0.22); }
+    .stats-card__icon {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+    }
+    .stats-card__icon-pulse { background: rgba(59, 130, 246, 0.4); }
+    .stats-card__bg-icon .material-icons { color: #3b82f6; }
+  }
+
+  &--success {
+    background: rgba(16, 185, 129, 0.04);
+    border-top-color: #10b981;
+    &:hover { box-shadow: 0 10px 28px rgba(16, 185, 129, 0.22); }
+    .stats-card__icon {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+    .stats-card__icon-pulse { background: rgba(16, 185, 129, 0.4); }
+    .stats-card__bg-icon .material-icons { color: #10b981; }
+  }
+
+  &--warning {
+    background: rgba(245, 158, 11, 0.04);
+    border-top-color: #f59e0b;
+    &:hover { box-shadow: 0 10px 28px rgba(245, 158, 11, 0.22); }
+    .stats-card__icon {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+    }
+    .stats-card__icon-pulse { background: rgba(245, 158, 11, 0.4); }
+    .stats-card__bg-icon .material-icons { color: #f59e0b; }
+  }
+
+  &--danger {
+    background: rgba(239, 68, 68, 0.04);
+    border-top-color: #ef4444;
+    &:hover { box-shadow: 0 10px 28px rgba(239, 68, 68, 0.22); }
+    .stats-card__icon {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
+    }
+    .stats-card__icon-pulse { background: rgba(239, 68, 68, 0.4); }
+    .stats-card__bg-icon .material-icons { color: #ef4444; }
+  }
+
+  &--info {
+    background: rgba(6, 182, 212, 0.04);
+    border-top-color: #06b6d4;
+    &:hover { box-shadow: 0 10px 28px rgba(6, 182, 212, 0.22); }
+    .stats-card__icon {
+      background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+    }
+    .stats-card__icon-pulse { background: rgba(6, 182, 212, 0.4); }
+    .stats-card__bg-icon .material-icons { color: #06b6d4; }
+  }
+
+  &--purple {
+    background: rgba(124, 58, 237, 0.04);
+    border-top-color: #9564eb;
+    &:hover { box-shadow: 0 10px 28px rgba(124, 58, 237, 0.22); }
+    .stats-card__icon {
+      background: linear-gradient(135deg, #9564eb 0%, #7c3aed 100%);
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+    }
+    .stats-card__icon-pulse { background: rgba(124, 58, 237, 0.4); }
+    .stats-card__bg-icon .material-icons { color: #9564eb; }
+  }
+}

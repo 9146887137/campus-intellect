@@ -1,0 +1,90 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">add_circle</span>
+        </div>
+        <div>
+          <h2>Create Fee</h2>
+          <p class="modal-header__subtitle">Add fees for a department/class. Students will be notified.</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="loading-state" *ngIf="isLoadingDepts">
+        <span class="material-icons spinning">sync</span>
+        <p>Loading departments...</p>
+      </div>
+
+      <form *ngIf="!isLoadingDepts" (ngSubmit)="onSubmit()" #feeForm="ngForm">
+        <div class="form-group">
+          <label class="form-label">Department <span class="required">*</span></label>
+          <select class="form-control" [(ngModel)]="form.departmentId" name="departmentId" required
+            (ngModelChange)="onDepartmentChange()">
+            <option [ngValue]="null">Select department</option>
+            <option *ngFor="let d of departments" [ngValue]="d.id">{{ d.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Class</label>
+          <select class="form-control" [(ngModel)]="form.classId" name="classId">
+            <option [ngValue]="null">All classes in department</option>
+            <option *ngFor="let c of classes" [ngValue]="c.id">
+              {{ c.className }} {{ c.section ? '-' + c.section : '' }}
+            </option>
+          </select>
+          <p class="form-hint">Leave as "All classes" to add fee to every student in the department.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Fee Type <span class="required">*</span></label>
+            <select class="form-control" [(ngModel)]="form.feeType" name="feeType" required>
+              <option *ngFor="let t of feeTypes" [value]="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fee Name <span class="required">*</span></label>
+            <input type="text" class="form-control" [(ngModel)]="form.feeName" name="feeName"
+              required placeholder="e.g. Exam Fees">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Amount (₹) <span class="required">*</span></label>
+            <input type="number" class="form-control" [(ngModel)]="form.amount" name="amount"
+              required min="0.01" step="0.01" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Due Date</label>
+            <input type="date" class="form-control" [(ngModel)]="form.dueDate" name="dueDate">
+          </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="form.sendReminder" name="sendReminder">
+            <span>Send notification to students</span>
+          </label>
+          <p class="form-hint">Students with login accounts will receive an in-app notification.</p>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" (click)="close()">Cancel</button>
+          <button type="submit" class="btn-submit" [disabled]="isSubmitting || feeForm.invalid">
+            <span class="material-icons spinning" *ngIf="isSubmitting">sync</span>
+            <span *ngIf="!isSubmitting">Create Fee</span>
+            <span *ngIf="isSubmitting">Creating...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,40 @@
+@import '../enroll-student-modal/enroll-student-modal.component.scss';
+
+.modal-header {
+  background: #9564eb; /* Light purple matching welcome banner */
+  
+  &__icon {
+    .material-icons {
+      font-size: 24px;
+    }
+  }
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-label {
+  .label-icon {
+    display: inline-flex;
+    align-items: center;
+    color: #9564eb;
+    margin-right: 4px;
+    
+    .material-icons {
+      font-size: 18px;
+    }
+  }
+}
+
+.form-textarea {
+  min-height: 120px;
+  resize: vertical;
+  font-family: inherit;
+}

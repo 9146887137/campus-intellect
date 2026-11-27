@@ -1,0 +1,1 @@
+Hello! I am your Campus-Intelligent Voice Agent. I can help with student and department counts, weekly events, support-needed cases, lecture/work scheduling, AI-generated subtasks, admissions, attendance, fees, and dashboards. Tell me what you want, and I will guide you step by step and open the right component.

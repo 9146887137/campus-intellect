@@ -1,0 +1,47 @@
+<div class="component-panel" *ngIf="currentRoute">
+  <div class="component-panel__header">
+    <h3>{{ getComponentTitle() }}</h3>
+    <button class="close-btn" (click)="closeComponent(); $event.stopPropagation()">
+      <span class="material-icons">close</span>
+    </button>
+  </div>
+  <div class="component-panel__content">
+    <app-enroll-student-modal 
+      *ngIf="currentRoute === 'enroll-student'" 
+      [bindingData]="currentBindingData">
+    </app-enroll-student-modal>
+
+    <app-request-document-modal 
+      *ngIf="currentRoute === 'request-document'" 
+      [bindingData]="currentBindingData">
+    </app-request-document-modal>
+
+    <app-schedule-meeting-modal 
+      *ngIf="currentRoute === 'schedule-meeting'" 
+      [bindingData]="currentBindingData">
+    </app-schedule-meeting-modal>
+
+    <app-lecture-planner-modal
+      *ngIf="currentRoute === 'lecture-planner'"
+      [bindingData]="currentBindingData">
+    </app-lecture-planner-modal>
+
+    <app-uploads-modal 
+      *ngIf="currentRoute === 'uploads'">
+    </app-uploads-modal>
+
+    <app-students-list 
+      *ngIf="currentRoute === 'students-list'">
+    </app-students-list>
+
+    <app-teachers-list 
+      *ngIf="currentRoute === 'teachers-list'">
+    </app-teachers-list>
+
+    <app-tasks-list 
+      *ngIf="currentRoute === 'tasks-list'" 
+      [bindingData]="currentBindingData">
+    </app-tasks-list>
+  </div>
+</div>
+

@@ -1,0 +1,255 @@
+<div
+  class="lp-overlay"
+  [class.lp-overlay--embedded]="hideCloseButton"
+  (click)="close()">
+  <div class="lp-dialog" (click)="$event.stopPropagation()">
+    <!-- Header: brand + title (matches create-event polish) -->
+    <div class="lp-header" *ngIf="!hideCloseButton">
+      <div class="lp-header__brand">
+        <div class="lp-logo" aria-hidden="true">
+          <span class="material-icons">school</span>
+        </div>
+        <div class="lp-header__text">
+          <p class="lp-header__org">{{ institutionDisplayName }}</p>
+          <h2 class="lp-header__title">Lecture planner</h2>
+          <p class="lp-header__subtitle">
+            Create syllabus-aligned class sessions, assign teachers, and generate AI subtasks — same flow from chat or calendar.
+          </p>
+        </div>
+      </div>
+      <button type="button" class="lp-close" (click)="close(); $event.stopPropagation()" title="Close">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <!-- Compact header when embedded in AI chat right panel (panel already has title + close) -->
+    <div class="lp-header lp-header--compact" *ngIf="hideCloseButton">
+      <div class="lp-header__brand">
+        <div class="lp-logo lp-logo--sm" aria-hidden="true">
+          <span class="material-icons">school</span>
+        </div>
+        <div class="lp-header__text">
+          <p class="lp-header__org">{{ institutionDisplayName }}</p>
+          <h2 class="lp-header__title">Lecture planner</h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="lp-body">
+      <div class="lp-badges" aria-hidden="true">
+        <span class="lp-badge"><span class="material-icons">auto_awesome</span> AI subtasks</span>
+        <span class="lp-badge"><span class="material-icons">assignment</span> Teacher tasks</span>
+        <span class="lp-badge"><span class="material-icons">calendar_month</span> Day / week plans</span>
+      </div>
+
+      <form (ngSubmit)="onSubmit()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="lp-classId" class="form-label">
+              <span class="label-icon"><span class="material-icons">class</span></span>
+              Class <span class="required-badge">*</span>
+            </label>
+            <select id="lp-classId" name="classId" [(ngModel)]="formData.classId" (change)="onClassChange()" class="form-control" required>
+              <option [ngValue]="null">Select class</option>
+              <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.className }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lp-subjectId" class="form-label">
+              <span class="label-icon"><span class="material-icons">menu_book</span></span>
+              Subject <span class="required-badge">*</span>
+            </label>
+            <select id="lp-subjectId" name="subjectId" [(ngModel)]="formData.subjectId" (change)="onSubjectChange()" class="form-control" required>
+              <option [ngValue]="null">Select subject</option>
+              <option *ngFor="let s of subjects" [ngValue]="s.id">{{ s.subjectName }}</option>
+            </select>
+            <p class="form-hint lp-link-hint">
+              <span class="material-icons">info</span>
+              Subjects and their teachers are defined in <strong>Department → Academics</strong> for each class.
+            </p>
+          </div>
+        </div>
+
+        <div class="form-group weekly-mode-toggle">
+          <label class="checkbox-label">
+            <input type="checkbox" name="weeklyMode" [(ngModel)]="formData.weeklyMode">
+            <span>Create full week lecture plan</span>
+          </label>
+        </div>
+
+        <div class="weekly-plan-box" *ngIf="formData.weeklyMode">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lp-weekStartDate" class="form-label">
+                <span class="label-icon"><span class="material-icons">date_range</span></span>
+                Week start (Monday)
+              </label>
+              <div class="input-with-icon">
+                <span class="input-icon-left"><span class="material-icons">calendar_month</span></span>
+                <input type="date" id="lp-weekStartDate" name="weekStartDate" [(ngModel)]="formData.weekStartDate" class="form-control form-control--icon-left">
+              </div>
+            </div>
+            <div class="form-group form-group--checkbox-only">
+              <label class="checkbox-label checkbox-label--block">
+                <input type="checkbox" name="applyToAllClassesInDepartment" [(ngModel)]="formData.applyToAllClassesInDepartment">
+                <span>Apply to all classes in this class’s department</span>
+              </label>
+            </div>
+          </div>
+          <div class="weekday-selector">
+            <span class="weekday-label">Weekdays</span>
+            <button
+              type="button"
+              class="weekday-chip"
+              *ngFor="let wd of weekdayOptions"
+              [class.selected]="isWeekdaySelected(wd.value)"
+              (click)="toggleWeekday(wd.value)">
+              {{ wd.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group" *ngIf="formData.subjectId">
+          <label class="form-label">
+            <span class="label-icon"><span class="material-icons">person</span></span>
+            Assignee <span class="required-badge">*</span>
+          </label>
+
+          <div class="lp-assignee-card" *ngIf="subjectTeacherLocked">
+            <span class="material-icons lp-assignee-card__icon">verified</span>
+            <div class="lp-assignee-card__body">
+              <span class="lp-assignee-card__name">{{ subjectAssigneeName }}</span>
+              <span class="lp-assignee-card__badge">Subject teacher</span>
+              <p class="form-hint lp-assignee-card__hint">
+                From Department Academics — this lecture is for this faculty member only.
+              </p>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!subjectTeacherLocked">
+            <p class="form-hint lp-warning-hint">
+              <span class="material-icons">warning_amber</span>
+              This subject has no <strong>subject teacher</strong> yet. Add one in Department → Academics, or choose a teacher from this class’s department for this session only.
+            </p>
+            <select
+              id="lp-teacherId"
+              name="teacherId"
+              [(ngModel)]="formData.teacherId"
+              class="form-control"
+              required>
+              <option [ngValue]="null">Select department teacher</option>
+              <option *ngFor="let t of departmentTeachers" [ngValue]="t.id">
+                {{ t.firstName }} {{ t.lastName }}{{ t.specialization ? ' — ' + t.specialization : '' }}
+              </option>
+            </select>
+          </ng-container>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="lp-location" class="form-label">
+              <span class="label-icon"><span class="material-icons">location_on</span></span>
+              Location <span class="required-badge">*</span>
+            </label>
+            <input type="text" id="lp-location" name="location" [(ngModel)]="formData.location" required class="form-control" placeholder="Classroom, lab, or hall">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="lp-title" class="form-label">
+            <span class="label-icon"><span class="material-icons">title</span></span>
+            Session title <span class="required-badge">*</span>
+          </label>
+          <input type="text" id="lp-title" name="title" [(ngModel)]="formData.title" required class="form-control" placeholder="e.g. Lecture: Data Structures — Trees">
+        </div>
+
+        <div class="form-group">
+          <label for="lp-syllabus" class="form-label">
+            <span class="label-icon"><span class="material-icons">bookmark</span></span>
+            Syllabus / unit reference
+            <span class="label-optional">(recommended)</span>
+          </label>
+          <input type="text" id="lp-syllabus" name="syllabusUnit" [(ngModel)]="formData.syllabusUnit" class="form-control" placeholder="e.g. Unit 3 — Graphs, CO, CBCS module">
+        </div>
+
+        <div class="form-group">
+          <label for="lp-description" class="form-label">
+            <span class="label-icon"><span class="material-icons">notes</span></span>
+            Objective / notes
+          </label>
+          <textarea id="lp-description" name="description" [(ngModel)]="formData.description" rows="3" class="form-control form-textarea" placeholder="Learning outcomes, resources, or reminders for the teacher"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="lp-date" class="form-label">
+            <span class="label-icon"><span class="material-icons">calendar_today</span></span>
+            Date <span class="required-badge">*</span>
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon-left"><span class="material-icons">calendar_month</span></span>
+            <input type="date" id="lp-date" name="date" [(ngModel)]="formData.date" required class="form-control form-control--icon-left">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="lp-startTime" class="form-label">
+              <span class="label-icon"><span class="material-icons">schedule</span></span>
+              Start time <span class="required-badge">*</span>
+            </label>
+            <div class="time-input-wrap">
+              <span class="time-icon"><span class="material-icons">access_time</span></span>
+              <input type="time" id="lp-startTime" name="startTime" [(ngModel)]="formData.startTime" required class="form-control form-control--time">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lp-endTime" class="form-label">
+              <span class="label-icon"><span class="material-icons">schedule</span></span>
+              End time <span class="label-optional">(optional)</span>
+            </label>
+            <div class="time-input-wrap">
+              <span class="time-icon"><span class="material-icons">access_time</span></span>
+              <input type="time" id="lp-endTime" name="endTime" [(ngModel)]="formData.endTime" class="form-control form-control--time">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group form-group--subtasks">
+          <div class="form-label-row">
+            <label for="lp-subtasksText" class="form-label">
+              <span class="label-icon"><span class="material-icons">checklist</span></span>
+              Subtasks (teacher checklist)
+            </label>
+            <button
+              type="button"
+              class="btn-generate-content"
+              (click)="generateSubtasksWithAi()"
+              [disabled]="isGeneratingPlan"
+              title="Generate checklist from title, syllabus, and notes">
+              <span class="material-icons" *ngIf="!isGeneratingPlan">auto_awesome</span>
+              <span class="spinner-small" *ngIf="isGeneratingPlan"></span>
+              <span *ngIf="!isGeneratingPlan">Generate with AI</span>
+              <span *ngIf="isGeneratingPlan">Generating…</span>
+            </button>
+          </div>
+          <p class="form-hint">Bullets appear in the teacher task list. Edit freely after generation.</p>
+          <textarea
+            id="lp-subtasksText"
+            name="subtasksText"
+            [(ngModel)]="formData.subtasksText"
+            rows="5"
+            class="form-control form-textarea"
+            placeholder="- Align to syllabus outcomes&#10;- Core concepts + examples&#10;- In-class activity or quiz&#10;- Homework / reading"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+            <span *ngIf="!isSubmitting">{{ formData.weeklyMode ? 'Save week lectures' : 'Save lecture plan' }}</span>
+            <span *ngIf="isSubmitting" class="lp-saving">Saving…</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,31 @@
+<div class="dashboard-filters">
+  <div class="dashboard-filters__content">
+    <div class="filter-icon">
+      <span class="material-icons">filter_list</span>
+    </div>
+    <div class="filter-group">
+      <select 
+        class="filter-select" 
+        [value]="selectedYear || ''"
+        (change)="onYearChange($any($event.target).value ? +$any($event.target).value : undefined)">
+        <option value="">All Years</option>
+        <option *ngFor="let year of availableYears" [value]="year">
+          {{ year }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <select 
+        class="filter-select" 
+        [value]="selectedClass || ''"
+        (change)="onClassChange($any($event.target).value || undefined)">
+        <option value="">All Classes</option>
+        <option *ngFor="let classItem of availableClasses" [value]="classItem.uniqueId">
+          {{ getClassDisplayName(classItem) }}
+        </option>
+      </select>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,129 @@
+<div class="modal-overlay" [class.panel-embedded]="hideCloseButton" (click)="close()">
+  <div class="modal-content calendar-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">calendar_month</span>
+        </div>
+        <div>
+          <h2>My Calendar</h2>
+          <p class="modal-header__subtitle">View your scheduled lectures and classes</p>
+        </div>
+      </div>
+      <div class="scope-switch" *ngIf="canUseAssignedScope">
+        <button
+          class="scope-btn"
+          type="button"
+          [class.active]="calendarScope === 'ASSIGNED'"
+          (click)="onScopeChange('ASSIGNED')">
+          Assigned lectures
+        </button>
+        <button
+          class="scope-btn"
+          type="button"
+          [class.active]="calendarScope === 'DEPARTMENT'"
+          (click)="onScopeChange('DEPARTMENT')">
+          Department calendar
+        </button>
+      </div>
+      <button class="close-btn" *ngIf="!hideCloseButton" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body calendar-body">
+      <div class="calendar-container">
+        <!-- Calendar Header -->
+        <div class="calendar-header">
+          <button class="nav-btn" (click)="previousMonth()">
+            <span class="material-icons">chevron_left</span>
+          </button>
+          <h3 class="month-year">{{ monthNames[currentDate.getMonth()] }} {{ currentDate.getFullYear() }}</h3>
+          <button class="nav-btn" (click)="nextMonth()">
+            <span class="material-icons">chevron_right</span>
+          </button>
+          <button class="today-btn" (click)="goToToday()">
+            <span class="material-icons">today</span>
+            <span>Today</span>
+          </button>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div class="calendar-grid">
+          <!-- Day Headers -->
+          <div class="day-header" *ngFor="let day of daysOfWeek">
+            {{ day }}
+          </div>
+
+          <!-- Calendar Days -->
+          <div 
+            class="calendar-day"
+            *ngFor="let date of getDaysInMonth()"
+            [class.other-month]="!isCurrentMonth(date)"
+            [class.today]="isToday(date)"
+            [class.selected]="selectedDate.getTime() === date.getTime()"
+            (click)="selectDate(date)">
+            <div class="day-number">{{ date.getDate() }}</div>
+            <div class="lectures-preview">
+              <div 
+                class="lecture-dot"
+                *ngFor="let lecture of getLecturesForDate(date).slice(0, 3)"
+                [style.background-color]="getLectureTypeColor('Lecture')">
+              </div>
+              <span class="more-lectures" *ngIf="getLecturesForDate(date).length > 3">
+                +{{ getLecturesForDate(date).length - 3 }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Date Details -->
+      <div class="lectures-panel">
+        <div class="lectures-panel-header">
+          <h3>{{ getSelectedDateFormatted() }}</h3>
+          <span class="lecture-count">{{ getSelectedDateLectures().length }} Lectures</span>
+        </div>
+        <div class="lectures-list" *ngIf="getSelectedDateLectures().length > 0">
+          <div 
+            class="lecture-card"
+            *ngFor="let lecture of getSelectedDateLectures()"
+            [style.border-left-color]="getLectureTypeColor('Lecture')"
+            (click)="openSubjectDetails(lecture)"
+            style="cursor: pointer;">
+            <div class="lecture-time">
+              <span class="time-start">{{ formatTime(lecture.startTime) }}</span>
+              <span class="time-separator">→</span>
+              <span class="time-end">{{ formatTime(lecture.endTime || '') }}</span>
+            </div>
+            <div class="lecture-details">
+              <h4 class="lecture-subject">{{ lecture.title || lecture.subjectName }}</h4>
+              <div class="lecture-meta">
+                <span class="lecture-teacher">
+                  <span class="material-icons">person</span>
+                  {{ lecture.assignedTeacherName || 'Teacher not assigned' }}
+                </span>
+                <span class="lecture-room">
+                  <span class="material-icons">room</span>
+                  {{ lecture.location || 'TBA' }}
+                </span>
+                <span class="lecture-type" [style.background-color]="getLectureTypeColor('Lecture')">
+                  {{ lecture.classDisplayName || 'Lecture' }}
+                </span>
+              </div>
+              <ul class="lecture-subtasks" *ngIf="lecture.subtasks?.length">
+                <li *ngFor="let subtask of (lecture.subtasks || []).slice(0, 3)">{{ subtask.title }}</li>
+                <li *ngIf="(lecture.subtasks?.length || 0) > 3">+{{ (lecture.subtasks?.length || 0) - 3 }} more updates</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="no-lectures" *ngIf="getSelectedDateLectures().length === 0">
+          <span class="material-icons">event_busy</span>
+          <p>No lectures scheduled for this day</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

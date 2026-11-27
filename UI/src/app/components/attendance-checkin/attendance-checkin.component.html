@@ -1,0 +1,90 @@
+<div class="checkin-page">
+  <div class="checkin-container">
+    <!-- Header -->
+    <header class="checkin-header">
+      <div class="logo">
+        <span class="material-icons">school</span>
+      </div>
+      <h1>Campus Intellect</h1>
+      <p class="subtitle">Attendance Check-in</p>
+    </header>
+
+    <!-- Error State -->
+    <section *ngIf="error" class="card error-card">
+      <span class="material-icons icon-error">error_outline</span>
+      <h2>Invalid QR Code</h2>
+      <p>{{ error }}</p>
+      <p class="hint">Please scan a valid attendance QR from the dashboard.</p>
+      <button class="btn-secondary" (click)="goToLogin()">Go to Login</button>
+    </section>
+
+    <!-- Success State -->
+    <section *ngIf="success" class="card success-card">
+      <span class="material-icons icon-success">check_circle</span>
+      <h2>Attendance Recorded!</h2>
+      <p>Thank you for checking in.</p>
+      <button class="btn-primary" (click)="goToDashboard()">Done</button>
+    </section>
+
+    <!-- Check-in Form with OTP Display -->
+    <section *ngIf="!error && !success && qrType" class="card form-card">
+      <!-- OTP / Code Display Box -->
+      <div class="otp-box">
+        <span class="otp-label">Check-in Code</span>
+        <div class="otp-value">{{ checkInCode }}</div>
+        <span class="otp-meta">{{ qrType }} • {{ attendanceDate }}</span>
+      </div>
+
+      <!-- Info Section -->
+      <div class="info-section">
+        <div *ngIf="qrType === 'STUDENT'" class="info-row">
+          <span class="material-icons">person</span>
+          <div>
+            <span class="info-label">Student ID</span>
+            <span class="info-value">{{ studentId }}</span>
+          </div>
+        </div>
+        <div *ngIf="qrType === 'SESSION'" class="info-row">
+          <span class="material-icons">location_on</span>
+          <div>
+            <span class="info-label">Session Check-in</span>
+            <span class="info-value">Select your name below</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Selector (for Session QR) -->
+      <div *ngIf="qrType === 'SESSION'" class="student-picker">
+        <label>I am</label>
+        <select [(ngModel)]="selectedStudentId" (ngModelChange)="otpSent = false; otp = ''" class="student-select">
+          <option [ngValue]="null">-- Select your name --</option>
+          <option *ngFor="let s of students" [ngValue]="s.id">{{ s.firstName }} {{ s.lastName }} ({{ s.studentId }})</option>
+        </select>
+      </div>
+
+      <!-- OTP (for Session QR - sent to registered mobile) -->
+      <div *ngIf="qrType === 'SESSION' && selectedStudentId" class="otp-section">
+        <button class="btn-primary btn-otp" (click)="sendOtp()" [disabled]="loading || otpSent">
+          {{ otpSent ? 'OTP Sent' : 'Send OTP to my mobile' }}
+        </button>
+        <div *ngIf="otpSent" class="otp-input-row">
+          <label>Enter 6-digit OTP</label>
+          <input type="text" [(ngModel)]="otp" maxlength="6" placeholder="000000" class="otp-input" />
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button class="btn-primary btn-record" (click)="submit()" [disabled]="loading || (qrType === 'SESSION' && !selectedStudentId) || (qrType === 'SESSION' && (!otpSent || otp.length < 6))">
+        <span class="material-icons" *ngIf="!loading">how_to_reg</span>
+        <span class="material-icons spin" *ngIf="loading">refresh</span>
+        {{ loading ? 'Recording...' : 'Record Attendance' }}
+      </button>
+    </section>
+
+    <!-- Loading State -->
+    <section *ngIf="!error && !success && !qrType && payload" class="card loading-card">
+      <span class="material-icons spin">refresh</span>
+      <p>Decoding QR...</p>
+    </section>
+  </div>
+</div>

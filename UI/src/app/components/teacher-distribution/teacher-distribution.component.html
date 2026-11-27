@@ -1,0 +1,33 @@
+<div class="teacher-distribution-card">
+  <div class="teacher-distribution-card__header">
+    <h2 class="teacher-distribution-card__title">
+      Teacher Distribution by Department
+    </h2>
+    <div class="total-badge">
+      Total: {{ totalTeachers }}
+    </div>
+  </div>
+  <div class="teacher-distribution-card__content" *ngIf="!loading && chartData.length > 0">
+    <div class="bar-chart">
+      <div class="bar-item" *ngFor="let data of chartData">
+        <div class="bar-item__header">
+          <span class="bar-item__name">{{ data.label }}</span>
+          <span class="bar-item__count">{{ data.value }} Teachers</span>
+        </div>
+        <div class="bar-item__bar-wrapper">
+          <div 
+            class="bar-item__bar" 
+            [style.width.%]="data.percentage"
+            [style.background-color]="data.color">
+            <span class="bar-item__percentage">{{ data.percentage }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" *ngIf="loading">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading teacher data...</p>
+  </div>
+</div>
+

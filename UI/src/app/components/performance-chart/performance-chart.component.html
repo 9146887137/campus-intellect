@@ -1,0 +1,55 @@
+<div class="performance-chart-card">
+  <div class="performance-chart-card__header">
+    <h2 class="performance-chart-card__title">
+      Institute Performance (Last 5 Years)
+    </h2>
+  </div>
+  <div class="performance-chart-card__content" *ngIf="!loading && performanceMetrics.length > 0">
+    <div class="year-cards">
+      <div class="year-card" *ngFor="let metric of performanceMetrics">
+        <div class="year-card__header">
+          <h3 class="year-card__year">{{ metric.year }}</h3>
+          <span class="year-card__badge">
+            {{ metric.passPercentage }}%
+          </span>
+        </div>
+        <div class="year-card__content">
+          <div class="year-card__section">
+            <div class="year-card__metric">
+              <span class="metric-label">Pass Percentage</span>
+              <span class="metric-value">{{ metric.passPercentage }}%</span>
+            </div>
+            <div class="year-card__metric">
+              <span class="metric-label">Average</span>
+              <span class="metric-value">{{ metric.averagePercentage }}%</span>
+            </div>
+          </div>
+          <div class="year-card__divider"></div>
+          <div class="year-card__section">
+            <div class="year-card__stat-row">
+              <span class="stat-label">Total Students</span>
+              <span class="stat-value">{{ metric.totalStudents | number }}</span>
+            </div>
+            <div class="year-card__stat-row year-card__stat-row--success">
+              <span class="stat-label">Passed</span>
+              <span class="stat-value">{{ metric.totalPassed | number }}</span>
+            </div>
+            <div class="year-card__stat-row year-card__stat-row--danger">
+              <span class="stat-label">Failed</span>
+              <span class="stat-value">{{ metric.totalFailed | number }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" *ngIf="loading">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading performance data...</p>
+  </div>
+  <div class="empty-state" *ngIf="!loading && performanceMetrics.length === 0">
+    <span class="material-icons">bar_chart</span>
+    <p>No performance data available</p>
+  </div>
+</div>
+

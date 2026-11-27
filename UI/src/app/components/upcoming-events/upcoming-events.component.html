@@ -1,0 +1,103 @@
+<div class="events-card">
+
+  <!-- ── Header ─────────────────────────────────────────────────────── -->
+  <div class="events-card__header">
+    <div class="events-card__header-left">
+      <div class="events-card__icon-wrap">
+        <span class="material-icons">event</span>
+      </div>
+      <div>
+        <h2 class="events-card__title">Upcoming Events</h2>
+        <p class="events-card__subtitle">Scheduled meetings &amp; campus activities</p>
+      </div>
+    </div>
+
+    <div class="events-card__count-badge" *ngIf="!loading">
+      <span class="events-card__count-dot" *ngIf="totalCount > 0"></span>
+      <span class="events-card__count-num">{{ totalCount }}</span>
+      <span class="events-card__count-label">{{ totalCount === 1 ? 'event' : 'events' }}</span>
+    </div>
+  </div>
+
+  <!-- ── Loading ────────────────────────────────────────────────────── -->
+  <div class="events-loading" *ngIf="loading">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading events…</p>
+  </div>
+
+  <!-- ── Empty State ────────────────────────────────────────────────── -->
+  <div class="events-empty" *ngIf="!loading && events.length === 0">
+    <div class="events-empty__icon">
+      <span class="material-icons">event_available</span>
+    </div>
+    <h3>All clear!</h3>
+    <p>No upcoming events scheduled.</p>
+  </div>
+
+  <!-- ── Event List ─────────────────────────────────────────────────── -->
+  <div class="events-list" *ngIf="!loading && events.length > 0">
+
+    <div class="event-item"
+         *ngFor="let event of events; let i = index"
+         [class.event-item--expanded]="selectedEventId === event.id"
+         [style.--accent]="getAccentColor(i)"
+         (click)="openEventDetail(event)">
+
+      <!-- Main row -->
+      <div class="event-item__inner">
+
+        <!-- Date block -->
+        <div class="event-item__date">
+          <span class="event-item__date-day">{{ getDay(event.eventDate) }}</span>
+          <span class="event-item__date-month">{{ getMonth(event.eventDate) }}</span>
+          <span class="event-item__date-wd">{{ getDayName(event.eventDate) }}</span>
+        </div>
+
+        <div class="event-item__divider"></div>
+
+        <!-- Content -->
+        <div class="event-item__content">
+
+          <div class="event-item__badges">
+            <span class="event-item__status" [ngClass]="getStatusCfg(event.status).class">
+              <span class="status-dot" *ngIf="event.status === 'IN_PROGRESS'"></span>
+              {{ getStatusCfg(event.status).label }}
+            </span>
+            <span class="event-item__countdown" [ngClass]="getCountdownClass(event.eventDate)">
+              <span class="material-icons">schedule</span>
+              {{ getCountdownLabel(event.eventDate) }}
+            </span>
+          </div>
+
+          <h3 class="event-item__title">{{ event.title }}</h3>
+
+          <div class="event-item__chips">
+            <span class="event-item__chip">
+              <span class="material-icons">access_time</span>
+              {{ formatTime(event.startTime) }}<ng-container *ngIf="event.endTime"> – {{ formatTime(event.endTime) }}</ng-container>
+            </span>
+            <span class="event-item__chip" *ngIf="event.location">
+              <span class="material-icons">place</span>
+              {{ event.location }}
+            </span>
+            <span class="event-item__chip event-item__chip--attendees" *ngIf="event.expectedAttendees">
+              <span class="material-icons">group</span>
+              {{ event.expectedAttendees }}
+            </span>
+          </div>
+
+        </div>
+
+        <!-- Open detail modal -->
+        <div class="event-item__expand" (click)="$event.stopPropagation(); openEventDetail(event)">
+          <span class="material-icons">open_in_new</span>
+        </div>
+
+      </div>
+
+
+    </div>
+
+  </div>
+
+</div>

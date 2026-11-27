@@ -1,0 +1,116 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">support</span>
+        </div>
+        <div>
+          <h2>Support Request Details</h2>
+          <p class="modal-header__subtitle" *ngIf="item">{{ item.uniqueId }}</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="loading-state" *ngIf="loading">
+        <span class="material-icons spin">refresh</span>
+        <p>Loading...</p>
+      </div>
+
+      <div *ngIf="!loading && item" class="detail-content">
+        <!-- Title & badges -->
+        <div class="detail-section">
+          <h3 class="detail-title">{{ item.title }}</h3>
+          <div class="detail-badges">
+            <span class="badge" [ngClass]="getPriorityClass(item.priority)">{{ item.priority || 'High' }}</span>
+            <span class="badge" [ngClass]="getStatusClass(item.status)">
+              <span class="status-dot"></span>
+              {{ item.status?.replace('_', ' ') || 'Open' }}
+            </span>
+            <span class="badge badge-type">{{ emergencyTypeLabels[item.emergencyType] || item.emergencyType }}</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="detail-section" *ngIf="item.description">
+          <h4 class="section-label">Description</h4>
+          <p class="detail-text">{{ item.description }}</p>
+        </div>
+
+        <!-- Comment -->
+        <div class="detail-section" *ngIf="item.commentText">
+          <h4 class="section-label">Comment</h4>
+          <p class="detail-text">{{ item.commentText }}</p>
+        </div>
+
+        <!-- Location & Map -->
+        <div class="detail-section" *ngIf="item.locationAddress || item.mapLink || hasStudentLocation()">
+          <h4 class="section-label">Location</h4>
+          <p class="detail-text" *ngIf="item.locationAddress">{{ item.locationAddress }}</p>
+          <div class="map-section" *ngIf="hasStudentLocation()">
+            <iframe *ngIf="getMapUrl()" [src]="getMapUrl() | safeUrl" class="map-iframe" title="Student and institute location"></iframe>
+            <p class="form-hint" *ngIf="item.latitude != null && item.longitude != null">
+              Student: {{ item.latitude | number:'1.4-4' }}, {{ item.longitude | number:'1.4-4' }}
+            </p>
+            <a *ngIf="getRouteUrl()" [href]="getRouteUrl()" target="_blank" rel="noopener" class="map-link map-route-link">
+              <span class="material-icons">route</span>
+              View route from student to institute
+            </a>
+            <a *ngIf="!getRouteUrl() && item.mapLink" [href]="item.mapLink" target="_blank" rel="noopener" class="map-link">
+              <span class="material-icons">location_on</span>
+              View on Map
+            </a>
+          </div>
+          <a *ngIf="!hasStudentLocation() && item.mapLink" [href]="item.mapLink" target="_blank" rel="noopener" class="map-link">
+            <span class="material-icons">location_on</span>
+            View on Map
+          </a>
+        </div>
+
+        <!-- Metadata -->
+        <div class="detail-section detail-meta">
+          <div class="meta-row">
+            <span class="material-icons">person</span>
+            <span>Requested by {{ item.studentName }} <span class="meta-id">({{ item.studentIdCode }})</span></span>
+          </div>
+          <div class="meta-row">
+            <span class="material-icons">event</span>
+            <span>Created {{ formatDateTime(item.createdTime) }}</span>
+          </div>
+          <div class="meta-row" *ngIf="item.dueDate">
+            <span class="material-icons">schedule</span>
+            <span>Due {{ formatDate(item.dueDate) }}</span>
+          </div>
+          <div class="meta-row" *ngIf="(item.attachmentCount || 0) > 0">
+            <span class="material-icons">attach_file</span>
+            <span>{{ item.attachmentCount }} attachment(s)</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="detail-actions" *ngIf="canWithdraw() || canResolve() || canSetInProgress()">
+          <button type="button" class="btn btn-withdraw" (click)="withdraw()" *ngIf="canWithdraw()"
+            [disabled]="actionLoading">
+            {{ actionLoading ? 'Processing...' : 'Withdraw' }}
+          </button>
+          <button type="button" class="btn btn-progress" (click)="setInProgress()" *ngIf="canSetInProgress()"
+            [disabled]="actionLoading">
+            {{ actionLoading ? '...' : 'Mark In Progress' }}
+          </button>
+          <button type="button" class="btn btn-resolve" (click)="resolve()" *ngIf="canResolve()"
+            [disabled]="actionLoading">
+            {{ actionLoading ? '...' : 'Resolve' }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && !item" class="empty-state">
+        <p>Support request not found.</p>
+      </div>
+    </div>
+  </div>
+</div>

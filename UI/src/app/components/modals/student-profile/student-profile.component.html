@@ -1,0 +1,119 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content student-profile-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">workspace_premium</span>
+        </div>
+        <div class="modal-header__info">
+          <h2 class="student-name">{{ studentData.name }}</h2>
+          <div class="student-meta">
+            <div class="meta-item">
+              <span class="material-icons">calendar_today</span>
+              <span>{{ studentData.academicYear }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="material-icons">book</span>
+              <span>{{ studentData.class }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="material-icons">description</span>
+              <span>Roll: {{ studentData.rollNumber }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-header__right">
+        <div class="rank-badge">
+          <span>Rank #{{ studentData.rank }}</span>
+        </div>
+        <button class="close-btn" (click)="close(); $event.stopPropagation()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <!-- KPI Cards -->
+      <div class="kpi-cards">
+        <div class="kpi-card kpi-card--purple">
+          <div class="kpi-card__header">
+            <div class="kpi-card__icon">
+              <span class="material-icons">workspace_premium</span>
+            </div>
+            <div class="kpi-card__label">Overall Score</div>
+          </div>
+          <div class="kpi-card__value">{{ studentData.overallScore }}%</div>
+        </div>
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__header">
+            <div class="kpi-card__icon">
+              <span class="material-icons">trending_up</span>
+            </div>
+            <div class="kpi-card__label">Total Marks</div>
+          </div>
+          <div class="kpi-card__value">{{ studentData.totalMarks | number:'1.0-0' }}/{{ studentData.maxMarks }}</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__header">
+            <div class="kpi-card__icon">
+              <span class="material-icons">calendar_today</span>
+            </div>
+            <div class="kpi-card__label">Attendance</div>
+          </div>
+          <div class="kpi-card__value">{{ attendance }}%</div>
+        </div>
+      </div>
+
+      <!-- Contact Information -->
+      <div class="section">
+        <h3 class="section-title">Contact Information</h3>
+        <div class="contact-list">
+          <div class="contact-item contact-item--email">
+            <div class="contact-item__icon">
+              <span class="material-icons">email</span>
+            </div>
+            <span class="contact-label">Email</span>
+            <span class="contact-value">{{ studentData.email }}</span>
+          </div>
+          <div class="contact-item contact-item--phone">
+            <div class="contact-item__icon">
+              <span class="material-icons">phone</span>
+            </div>
+            <span class="contact-label">Phone</span>
+            <span class="contact-value">{{ studentData.phone }}</span>
+          </div>
+          <div class="contact-item contact-item--address">
+            <div class="contact-item__icon">
+              <span class="material-icons">location_on</span>
+            </div>
+            <span class="contact-label">Address</span>
+            <span class="contact-value">{{ studentData.address }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject-wise Performance -->
+      <div class="section">
+        <h3 class="section-title">Subject-wise Performance</h3>
+        <div class="subjects-grid">
+          <div class="subject-item" *ngFor="let subject of subjects" [style.background]="getSubjectCardBackground(subject.percentage)">
+            <div class="subject-name">{{ subject.name }}</div>
+            <div class="subject-marks">{{ subject.marks }} out of {{ subject.totalMarks }}</div>
+            <div class="subject-badge" [style.background]="getSubjectBadgeColor(subject.percentage)" [style.color]="getSubjectBadgeTextColor(subject.percentage)">
+              {{ subject.percentage }}%
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Achievements & Awards -->
+      <div class="section">
+        <h3 class="section-title">Achievements & Awards</h3>
+        <div class="achievements-placeholder">
+          <!-- Achievements content can be added here -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

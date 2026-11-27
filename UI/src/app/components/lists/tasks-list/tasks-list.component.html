@@ -1,0 +1,185 @@
+<div class="modal-overlay" (click)="closeActionMenu(); close(); $event.stopPropagation()">
+  <div class="list-modal task-table-modal" (click)="closeActionMenu(); $event.stopPropagation()">
+    <div class="task-utility-bar">
+      <div class="header-actions">
+        <button class="icon-btn" (click)="refresh()" title="Refresh">
+          <span class="material-icons">refresh</span>
+        </button>
+        <button class="close-btn" *ngIf="!hideCloseButton" (click)="close(); $event.stopPropagation()" title="Close">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-body task-body">
+      <div class="task-controls">
+        <div class="search-box">
+          <span class="material-icons">search</span>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search lectures and updates..."
+            [(ngModel)]="searchTerm"
+            (input)="onSearch()">
+        </div>
+
+        <div class="filter-group">
+          <select class="filter-dropdown" [(ngModel)]="selectedClassId" (ngModelChange)="onClassFilterChange()">
+            <option [ngValue]="null">All classes</option>
+            <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.className }}</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <select class="filter-dropdown" (change)="onStatusFilterChange($any($event.target).value)">
+            <option value="">Teacher response</option>
+            <option value="PENDING">Pending</option>
+            <option value="ACCEPTED">Accepted</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="QUERY_RAISED">Query raised</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <select class="filter-dropdown" (change)="onPriorityFilterChange($any($event.target).value)">
+            <option value="">Priority</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+
+        <button class="add-btn" *ngIf="!showTeacherActions" (click)="addTask()" type="button">
+          <span>New lecture plan +</span>
+        </button>
+      </div>
+
+      <div class="table-container" *ngIf="!loading && filteredTasks.length > 0">
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th class="th-checkbox">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectAll"
+                  (change)="selectAll = !selectAll; toggleSelectAll()">
+              </th>
+              <th class="th-title">Title</th>
+              <th>Teacher</th>
+              <th>Class</th>
+              <th>Time</th>
+              <th>Response</th>
+              <th>Priority</th>
+              <th class="th-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let task of paginatedTasks">
+            <tr class="task-row">
+              <td class="td-checkbox">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedTasks.has(task.id)"
+                  (change)="toggleSelect(task.id)">
+              </td>
+              <td class="task-title-cell">{{ task.title }}</td>
+              <td>
+                <div class="owner-cell">
+                  <div class="owner-avatar">{{ getInitials(task.teacherName) }}</div>
+                  <span>{{ task.teacherName }}</span>
+                </div>
+              </td>
+              <td>{{ task.className }}</td>
+              <td>
+                <div class="time-info">
+                  <span class="time-from">{{ task.fromTime }}</span>
+                  <span class="time-separator">→</span>
+                  <span class="time-to">{{ task.toTime }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge" [class.status-scheduled]="task.status === 'PENDING'"
+                      [class.status-completed]="task.status === 'ACCEPTED'"
+                      [class.status-delayed]="task.status === 'REJECTED' || task.status === 'QUERY_RAISED'">
+                  {{ task.status }}
+                </span>
+                <div class="task-query" *ngIf="task.teacherQuery">{{ task.teacherQuery }}</div>
+              </td>
+              <td>
+                <span class="priority-badge" 
+                      [class.priority-high]="task.priority === 'High'"
+                      [class.priority-medium]="task.priority === 'Medium'"
+                      [class.priority-low]="task.priority === 'Low'">
+                  {{ task.priority }}
+                </span>
+              </td>
+              <td class="action-cell">
+                <button class="action-menu-btn" (click)="toggleActionMenu(task.id, $event)">
+                  <span class="material-icons">more_vert</span>
+                </button>
+                <div class="action-menu" *ngIf="showActionMenu === task.id" (click)="$event.stopPropagation()">
+                  <button class="action-item" *ngIf="showTeacherActions && task.status === 'PENDING'" type="button" (click)="acceptTask(task)">
+                    <span class="material-icons">check_circle</span>
+                    <span>Accept</span>
+                  </button>
+                  <button class="action-item" *ngIf="showTeacherActions && task.status === 'PENDING'" type="button" (click)="queryTask(task)">
+                    <span class="material-icons">help</span>
+                    <span>Raise query</span>
+                  </button>
+                  <button class="action-item action-item--danger" *ngIf="showTeacherActions && task.status === 'PENDING'" type="button" (click)="rejectTask(task)">
+                    <span class="material-icons">cancel</span>
+                    <span>Reject</span>
+                  </button>
+                  <button class="action-item" *ngIf="task.subtasks?.length" type="button" (click)="toggleExpand(task); showActionMenu = null">
+                    <span class="material-icons">list</span>
+                    <span>{{ expandedTaskId === task.id ? 'Hide' : 'Show' }} subtasks</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="expandedTaskId === task.id && task.subtasks?.length" class="subtask-row">
+              <td colspan="8">
+                <ul class="subtask-list">
+                  <li *ngFor="let st of task.subtasks">{{ st.title }}</li>
+                </ul>
+                <p class="syllabus-hint" *ngIf="task.syllabusUnit"><strong>Syllabus:</strong> {{ task.syllabusUnit }}</p>
+              </td>
+            </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" *ngIf="!loading && filteredTasks.length === 0">
+        <span class="material-icons">event_busy</span>
+        <p>No lectures or updates found</p>
+      </div>
+
+      <div class="pagination" *ngIf="totalPages > 1">
+        <button class="page-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+          <span>← Previous</span>
+        </button>
+        <div class="page-numbers">
+          <button 
+            *ngFor="let page of getPageNumbers()" 
+            class="page-number"
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)">
+            {{ page }}
+          </button>
+          <span *ngIf="totalPages > 5 && currentPage < totalPages - 2">...</span>
+          <button 
+            *ngIf="totalPages > 5 && currentPage < totalPages - 2"
+            class="page-number"
+            [class.active]="currentPage === totalPages"
+            (click)="goToPage(totalPages)">
+            {{ totalPages }}
+          </button>
+        </div>
+        <button class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+          <span>Next →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

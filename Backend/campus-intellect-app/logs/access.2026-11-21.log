@@ -1,0 +1,4 @@
+127.0.0.1 - - [21/Nov/2026:13:02:57 +0530] "GET /campusIntellect/v3/api-docs HTTP/1.1" 200 127494
+127.0.0.1 - - [21/Nov/2026:13:02:57 +0530] "GET /campusIntellect/api/departments HTTP/1.1" 403 -
+127.0.0.1 - - [21/Nov/2026:13:02:57 +0530] "GET /campusIntellect/v3/api-docs HTTP/1.1" 200 127494
+127.0.0.1 - - [21/Nov/2026:13:05:18 +0530] "GET /campusIntellect/v3/api-docs HTTP/1.1" 200 127494

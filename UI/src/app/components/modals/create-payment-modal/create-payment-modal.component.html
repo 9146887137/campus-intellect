@@ -1,0 +1,123 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">payments</span>
+        </div>
+        <div>
+          <h2>{{ bindingData?.isStudent ? 'Pay Fee' : 'Record Payment' }}</h2>
+          <p class="modal-header__subtitle">{{ bindingData?.isStudent ? 'Submit your fee payment details' : 'Record a fee payment for a student' }}</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="total-pending-banner" *ngIf="bindingData?.isStudent && bindingData?.totalPendingAmount > 0">
+        <span class="material-icons">info</span>
+        Total pending: <strong>{{ formatCurrency(bindingData.totalPendingAmount) }}</strong>
+      </div>
+      <div class="loading-state" *ngIf="isLoadingFees">
+        <span class="material-icons spinning">sync</span>
+        <p>Loading payable fees...</p>
+      </div>
+
+      <form *ngIf="!isLoadingFees" (ngSubmit)="onSubmit()" #paymentForm="ngForm">
+        <div class="form-group">
+          <label class="form-label">Select Fee <span class="required">*</span></label>
+          <select class="form-control" [(ngModel)]="selectedFee" name="selectedFee" required
+            (ngModelChange)="selectFee($event)">
+            <option [ngValue]="null">Select fee to pay</option>
+            <option *ngFor="let fee of payableFees" [ngValue]="fee">
+              {{ getFeeDisplayLabel(fee) }}
+            </option>
+          </select>
+          <p class="form-hint" *ngIf="payableFees.length === 0">
+            No pending or partial fees found. All fees are paid.
+          </p>
+        </div>
+
+        <div class="fee-summary" *ngIf="selectedFee">
+          <div class="summary-row">
+            <span>Student</span>
+            <strong>{{ selectedFee.studentName }} ({{ selectedFee.studentCode }})</strong>
+          </div>
+          <div class="summary-row">
+            <span>Fee</span>
+            <strong>{{ selectedFee.feeName }} ({{ selectedFee.feeType }})</strong>
+          </div>
+          <div class="summary-row">
+            <span>Total</span>
+            <strong>{{ formatCurrency(selectedFee.amount) }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Already Paid</span>
+            <strong>{{ formatCurrency(selectedFee.paidAmount) }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Due Amount</span>
+            <strong class="amount-due">{{ formatCurrency(selectedFee.dueAmount) }}</strong>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Amount to Pay <span class="required">*</span></label>
+            <input type="number" class="form-control" [(ngModel)]="formData.paidAmount"
+              name="paidAmount" required min="0" step="0.01" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Date <span class="required">*</span></label>
+            <input type="date" class="form-control" [(ngModel)]="formData.paymentDate"
+              name="paymentDate" required>
+          </div>
+        </div>
+
+        <div class="form-group" *ngIf="bindingData?.isStudent && isPayingPartial()">
+          <label class="form-label">Next Due Date</label>
+          <input type="date" class="form-control" [(ngModel)]="formData.nextDueDate"
+            name="nextDueDate" [min]="getTomorrowDate()">
+          <p class="form-hint">Set a future date for remaining payment if not paying in full now</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Payment Mode</label>
+            <select class="form-control" [(ngModel)]="formData.paymentMode" name="paymentMode">
+              <option *ngFor="let m of paymentModes" [value]="m.value">{{ m.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Transaction ID</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.transactionId"
+              name="transactionId" placeholder="Optional">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Receipt Number</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.receiptNumber"
+            name="receiptNumber" placeholder="Optional">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Remarks</label>
+          <textarea class="form-control" [(ngModel)]="formData.remarks" name="remarks"
+            rows="2" placeholder="Optional notes"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">Cancel</button>
+          <button type="submit" class="btn btn-primary"
+            [disabled]="isSubmitting || !selectedFee || paymentForm.invalid">
+            <span *ngIf="!isSubmitting">{{ bindingData?.isStudent ? 'Submit Payment' : 'Record Payment' }}</span>
+            <span *ngIf="isSubmitting" class="spinner"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

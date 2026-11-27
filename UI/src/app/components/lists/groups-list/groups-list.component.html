@@ -1,0 +1,133 @@
+<div class="list-container" (click)="onContainerClick($event)">
+  <div class="list-content" (click)="$event.stopPropagation()">
+    <!-- Header + Tabs -->
+    <div class="list-header">
+      <div class="list-header__left">
+        <p class="list-subtitle">View all the groups you are a part of or filter the ones you own.</p>
+        <div class="list-tabs">
+        <button 
+          class="tab-btn" 
+          [class.active]="groupType === 'TEACHER'"
+          (click)="switchGroupType('TEACHER')">
+          Teacher Groups
+        </button>
+        <button 
+          class="tab-btn" 
+          [class.active]="groupType === 'STUDENT'"
+          (click)="switchGroupType('STUDENT')">
+          Student Groups
+        </button>
+        </div>
+      </div>
+      <button class="list-close-btn" (click)="close(); $event.stopPropagation()" type="button" title="Close">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+    <!-- Search Bar -->
+    <div class="list-filters">
+      <div class="search-box">
+        <span class="material-icons search-icon">search</span>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search groups by name, description, members..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearch()"
+        />
+      </div>
+      
+      <button class="filter-btn" title="Filters">
+        <span class="material-icons">filter_list</span>
+      </button>
+      
+      <button class="add-btn" (click)="createGroup()" *ngIf="!isStudent" title="Create Group">
+        <span class="material-icons">add</span>
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="loading">
+      <span class="material-icons spin">refresh</span>
+      <p>Loading {{ groupType === 'TEACHER' ? 'teacher' : 'student' }} groups...</p>
+    </div>
+
+    <!-- Groups Grid -->
+    <div class="groups-grid" *ngIf="!loading && filteredGroups.length > 0">
+      <div class="group-card" *ngFor="let group of filteredGroups" (click)="$event.stopPropagation()">
+        <!-- Card Header -->
+        <div class="card-header" [class.teacher-header]="group.type === 'TEACHER'" [class.student-header]="group.type === 'STUDENT'">
+          <div class="header-icon">
+            <span class="material-icons">groups</span>
+          </div>
+          <div class="header-content">
+            <h3 class="card-title">{{ group.groupName }}</h3>
+            <p class="card-subtitle" *ngIf="group.description">{{ group.description }}</p>
+          </div>
+          <span class="type-badge" [class.teacher-badge]="group.type === 'TEACHER'" [class.student-badge]="group.type === 'STUDENT'">
+            {{ group.type === 'TEACHER' ? 'Teacher' : 'Student' }}
+          </span>
+          <div class="header-menu">
+            <button class="btn-menu" (click)="toggleActionMenu(group.id, $event)" title="Actions">
+              <span class="material-icons">more_vert</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div class="card-body">
+          <div class="members-section">
+            <div class="members-header">
+              <span class="members-count">{{ group.memberCount || (group.members || []).length }} Members</span>
+              <div class="status-counts" *ngIf="group.type === 'STUDENT'">
+                <span class="status-chip active-chip">{{ group.activeStudentCount || 0 }} Active</span>
+                <span class="status-chip inactive-chip">{{ group.inactiveStudentCount || 0 }} Inactive</span>
+              </div>
+              <div class="status-counts" *ngIf="group.type === 'TEACHER'">
+                <span class="status-chip active-chip">{{ group.activeTeacherCount || 0 }} Active</span>
+                <span class="status-chip inactive-chip">{{ group.inactiveTeacherCount || 0 }} Inactive</span>
+              </div>
+            </div>
+            <div class="members-avatars">
+              <div 
+                class="avatar" 
+                *ngFor="let member of (group.members || []).slice(0, 4)"
+                [title]="member.teacherName || member.studentName">
+                <span>{{ getInitials(member.teacherName || member.studentName || '') }}</span>
+              </div>
+              <div class="avatar more-avatar" *ngIf="(group.members || []).length > 4">
+                <span>+{{ (group.members || []).length - 4 }}</span>
+              </div>
+            </div>
+            <p class="created-by">Created by {{ getCreatorName(group) }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="!loading && filteredGroups.length === 0">
+      <span class="material-icons">groups</span>
+      <h3>No {{ groupType === 'TEACHER' ? 'teacher' : 'student' }} groups found</h3>
+      <p>{{ isStudent ? 'You are not part of any groups yet' : 'Create your first group to get started' }}</p>
+    </div>
+  </div>
+
+  <!-- Fixed dropdown overlay - renders outside cards to avoid clipping -->
+  <div class="action-menu-overlay" *ngIf="showActionMenu !== null && menuPosition && getSelectedGroup() as group"
+       [style.top.px]="menuPosition.top"
+       [style.left.px]="menuPosition.left"
+       (click)="$event.stopPropagation()">
+    <button type="button" class="action-item" (click)="editGroup(group); closeActionMenu()" *ngIf="canEditOrDelete(group)">
+      <span class="material-icons">edit</span>
+      <span>Edit</span>
+    </button>
+    <button type="button" class="action-item action-item-danger" (click)="deleteGroup(group)" *ngIf="canEditOrDelete(group)">
+      <span class="material-icons">delete</span>
+      <span>Delete</span>
+    </button>
+    <button type="button" class="action-item action-item-warning" (click)="leaveGroup(group)" *ngIf="isStudent && group.type === 'STUDENT'">
+      <span class="material-icons">exit_to_app</span>
+      <span>Leave</span>
+    </button>
+  </div>
+</div>

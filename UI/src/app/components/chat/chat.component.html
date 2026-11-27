@@ -1,0 +1,218 @@
+<div class="chat-container" [class.chat-open]="isOpen" [class.chat-fullscreen]="isFullscreen" [class.chat-embedded]="embedded" [class.chat-narrow]="narrowMode">
+  <button class="chat-toggle" *ngIf="!embedded" (click)="toggleChat()">
+    <span class="material-icons">{{ isOpen ? 'close' : 'chat' }}</span>
+    <span class="chat-toggle__badge" *ngIf="!isOpen && messages.length > 0">{{ messages.length }}</span>
+  </button>
+
+  <div class="chat-panel" *ngIf="isOpen || embedded">
+    <div class="chat-panel__wrapper">
+      <div class="chat-panel__left">
+        <div class="chat-panel__header">
+          <div class="header-greeting" *ngIf="!narrowMode">
+            <h2>Campus AI Assistant</h2>
+            <p class="header-subtitle">Smart help for campus operations and workflows</p>
+          </div>
+          <div class="header-greeting header-greeting--compact" *ngIf="narrowMode">
+            <h2>Campus AI</h2>
+          </div>
+          <div class="header-actions">
+            <div class="connection-status-area">
+              <div class="connection-error" *ngIf="showConnectionError" [title]="wsConnectionError">
+                <span class="material-icons">error_outline</span>
+                <span>{{ wsConnectionError }}</span>
+              </div>
+              <div class="ai-status-badge" [class.connected]="wsConnected" [class.error]="showConnectionError">
+                <span class="material-icons ai-status-icon">smart_toy</span>
+                <span class="status-dot"></span>
+                <span>{{ getConnectionLabel() }}</span>
+              </div>
+            </div>
+            <button 
+              class="header-btn metadata-toggle" 
+              *ngIf="!narrowMode"
+              (click)="toggleResponseMetadata()"
+              [class.active]="showResponseMetadata"
+              [title]="showResponseMetadata ? 'Hide response metadata' : 'Show response metadata (entity, intent, route)'">
+              <span class="material-icons">info</span>
+              <span class="metadata-toggle__label">Response Info</span>
+            </button>
+            <button class="close-btn" *ngIf="!narrowMode" (click)="embedded ? closeEmbedded() : toggleChat()">
+              <span class="material-icons">close</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chat-panel__content-wrapper">
+          <div class="chat-panel__sidebar" [class.sidebar-hidden]="!showQuickActions">
+            <div class="welcome-message-sidebar">
+              <div class="welcome-message-sidebar__header">
+                <div class="welcome-message-sidebar__logo">
+                  <span class="material-icons">check</span>
+                </div>
+                <h3 class="welcome-message-sidebar__title">Quick Actions</h3>
+              </div>
+              <div class="welcome-message-sidebar__options">
+                <button 
+                  class="sidebar-option-card" 
+                  *ngFor="let option of getWelcomeOptions()"
+                  (click)="onOptionClick(option.text)"
+                  [style.--option-color]="option.color">
+                  <div class="sidebar-option-card__icon" [style.background]="option.color">
+                    <span class="material-icons">{{ option.icon }}</span>
+                  </div>
+                  <span class="sidebar-option-card__title">{{ option.text }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="chat-panel__main-wrap">
+          <div class="chat-panel__main" [class.chat-panel__main--clean-start]="!hasConversationStarted">
+            <div class="voice-visualizer-overlay" *ngIf="isSpeaking">
+              <div class="voice-visualizer-card">
+                <div class="voice-visualizer-card__icon">
+                  <span class="material-icons">support_agent</span>
+                </div>
+                <div class="voice-visualizer-card__bars">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <p class="voice-visualizer-card__label">Campus AI is speaking...</p>
+              </div>
+            </div>
+            <div class="chat-panel__messages" #messagesContainer [class.chat-panel__messages--hidden]="!hasConversationStarted">
+              <div 
+                *ngFor="let message of messages" 
+                class="message"
+                [class.message--user]="message.sender === 'user'"
+                [class.message--assistant]="message.sender === 'assistant'">
+                <div class="message__content">
+                  <div class="message__sender" *ngIf="message.sender === 'assistant'">
+                    <div class="message__sender-icon-wrapper">
+                      <span class="material-icons">smart_toy</span>
+                    </div>
+                    <span class="message__sender-name">CAMPUS AI</span>
+                  </div>
+                  <p>{{ message.text }}</p>
+                </div>
+                <div class="message__footer">
+                  <span class="message__time">{{ formatTime(message.timestamp) }}</span>
+                  <button 
+                    class="message__copy-btn" 
+                    (click)="copyMessage(message.text, message.id)"
+                    [title]="copiedMessageId === message.id ? 'Copied!' : 'Copy message'">
+                    <span class="material-icons">{{ copiedMessageId === message.id ? 'check' : 'content_copy' }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="message message--assistant" *ngIf="isLoading">
+                <div class="message__content campus-ai-reloader-wrap">
+                  <div class="campus-ai-reloader-pill">
+                    <div class="campus-ai-reloader-pill__inner">
+                      <span class="campus-ai-reloader-pill__text">Campus AI</span>
+                      <span class="campus-ai-reloader-pill__icon">
+                        <span class="material-icons">support_agent</span>
+                        <span class="campus-ai-reloader-pill__dots">
+                          <span></span><span></span><span></span>
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="message message--assistant message--transferring" *ngIf="transferringTo">
+                <div class="message__content transferring-bubble transferring-bubble--reloader">
+                  <div class="transfer-reloader-icon" aria-hidden="true">
+                    <span class="transfer-reloader-ring"></span>
+                    <span class="material-icons transfer-reloader-bot">smart_toy</span>
+                  </div>
+                  <div class="transfer-reloader-copy">
+                    <span class="transfer-reloader-title">Opening {{ transferringTo.displayName }}</span>
+                    <span class="transfer-reloader-subtitle">Preparing your workspace...</span>
+                  </div>
+                  <button type="button" class="transfer-cancel-btn" (click)="cancelTransfer()">Cancel</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-panel__clean-hero" *ngIf="!hasConversationStarted">
+              <h2 class="chat-panel__clean-title">{{ displayedGreeting }}<span class="typing-caret" *ngIf="!showAnimatedInput">|</span></h2>
+              <p class="chat-panel__clean-subtitle">{{ displayedSubtitle }}</p>
+            </div>
+
+            <div
+              class="chat-panel__input chat-panel__input--clean"
+              *ngIf="hasConversationStarted || showAnimatedInput"
+              [class.chat-panel__input--intro-visible]="showAnimatedInput || hasConversationStarted">
+              <textarea
+                #messageInput
+                [(ngModel)]="inputMessage"
+                (keydown)="onKeyPress($event)"
+                [placeholder]="displayedInputPlaceholder || ' '"
+                class="chat-input chat-input--textarea"
+                rows="2">
+              </textarea>
+              <div class="chat-input-corner-actions">
+                <button
+                  class="input-btn mic-btn"
+                  (click)="toggleVoiceRecording()"
+                  [class.recording]="isRecording"
+                  [title]="isRecording ? 'Stop voice' : 'Voice input'">
+                  <span class="material-icons">{{ isRecording ? 'mic' : 'mic_none' }}</span>
+                </button>
+                <button
+                  class="input-btn send-btn chat-input-send-corner"
+                  (click)="sendMessage()"
+                  [disabled]="isLoading || !inputMessage.trim()"
+                  [class.disabled]="isLoading || !inputMessage.trim()"
+                  title="Send">
+                  <span class="material-icons">north_east</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <aside class="chat-panel__metadata" [class.metadata-visible]="showResponseMetadata">
+            <div class="metadata-panel">
+              <div class="metadata-panel__header">
+                <span class="material-icons">hub</span>
+                <h4>Response Metadata</h4>
+              </div>
+              <div class="metadata-panel__body" *ngIf="lastActionMetadata">
+                <div class="metadata-row">
+                  <span class="metadata-label">Entity</span>
+                  <span class="metadata-value">{{ lastActionMetadata.entity || '—' }}</span>
+                </div>
+                <div class="metadata-row">
+                  <span class="metadata-label">Intent</span>
+                  <span class="metadata-value">{{ lastActionMetadata.intent || '—' }}</span>
+                </div>
+                <div class="metadata-row">
+                  <span class="metadata-label">Template Route</span>
+                  <span class="metadata-value route">{{ lastActionMetadata.templateRoute || '—' }}</span>
+                </div>
+                <div class="metadata-row metadata-row--desc">
+                  <span class="metadata-label">Description</span>
+                  <span class="metadata-value">{{ lastActionMetadata.description || '—' }}</span>
+                </div>
+                <div class="metadata-row" *ngIf="lastActionMetadata.bindingData && hasBindingData(lastActionMetadata.bindingData)">
+                  <span class="metadata-label">Binding Data</span>
+                  <pre class="metadata-value metadata-json">{{ lastActionMetadata.bindingData | json }}</pre>
+                </div>
+              </div>
+              <div class="metadata-panel__empty" *ngIf="!lastActionMetadata">
+                <span class="material-icons">hourglass_empty</span>
+                <p>Send a message to see entity, intent, template route and description returned by the API.</p>
+              </div>
+            </div>
+          </aside>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Show components as modals (only when floating - when embedded, parent template-router handles it) -->
+<app-template-router *ngIf="!embedded"></app-template-router>
+

@@ -1,0 +1,131 @@
+<div class="dashboard" *ngIf="!loading" [class.navigation-collapsed]="isNavigationCollapsed || hasCampusAgentRoute()" [class.hide-navigation]="false" [class.ai-agent-mode]="hasCampusAgentRoute()">
+  <div 
+    class="dashboard__nav-backdrop" 
+    *ngIf="mobileNavOpen" 
+    (click)="mobileNavOpen = false"
+    [attr.aria-label]="'Close navigation'">
+  </div>
+  <app-navigation 
+    *ngIf="true"
+    [forceExpanded]="mobileNavOpen"
+    (collapseStateChanged)="onNavigationCollapseChanged($event)"
+    (navigated)="mobileNavOpen = false">
+  </app-navigation>
+  <div class="dashboard__main">
+    <app-header 
+      *ngIf="!hasCampusAgentRoute()"
+      [instituteName]="institute?.name || 'Campus Intellect'"
+      [isNavigationCollapsed]="isNavigationCollapsed"
+      (menuToggle)="mobileNavOpen = !mobileNavOpen">
+    </app-header>
+    <app-toast></app-toast>
+    <div class="dashboard__content-area">
+      <app-template-router></app-template-router>
+      <div class="dashboard__container" *ngIf="!hasActiveRoute()">
+
+        <!-- Full Dashboard: Stats for all users (students & institute) -->
+        <div class="dashboard__stats">
+          <div class="dashboard__stats-row">
+            <!-- Row 1 -->
+            <app-stats-card
+              title="Total Teachers"
+              [value]="stats?.totalTeachers || 0"
+              icon="people"
+              color="primary"
+              [subtitle]="(stats?.activeTeachers || 0) + ' active'">
+            </app-stats-card>
+
+            <app-stats-card
+              title="Total Students"
+              [value]="stats?.totalStudents || 0"
+              icon="school"
+              color="success"
+              [subtitle]="(stats?.activeStudents || 0) + ' active'">
+            </app-stats-card>
+
+            <app-stats-card
+              title="Departments"
+              [value]="stats?.totalDepartments || 0"
+              icon="business"
+              color="info"
+              subtitle="All active">
+            </app-stats-card>
+
+            <app-stats-card
+              title="Classes"
+              [value]="stats?.totalClasses || 0"
+              icon="class"
+              color="warning"
+              subtitle="All sections">
+            </app-stats-card>
+
+            <!-- Row 2 -->
+            <app-stats-card
+              title="Avg Performance"
+              [value]="(stats?.averagePerformance || 0) + '%'"
+              icon="trending_up"
+              color="purple"
+              [subtitle]="stats?.averagePerformance ? 'Academic score' : 'No data yet'">
+            </app-stats-card>
+
+            <app-stats-card
+              title="Pass Percentage"
+              [value]="(stats?.passPercentage || 0) + '%'"
+              icon="check_circle"
+              color="success"
+              [subtitle]="stats?.passPercentage ? 'This semester' : 'No data yet'">
+            </app-stats-card>
+
+            <app-stats-card
+              title="Upcoming Events"
+              [value]="upcomingEventsCount"
+              icon="event"
+              color="info"
+              subtitle="Scheduled ahead">
+            </app-stats-card>
+
+            <!-- Campus AI - Light style, matches stats cards -->
+            <div class="ai-card" (click)="openCampusAgent()" role="button" tabindex="0"
+              (keydown.enter)="openCampusAgent()">
+              <span class="ai-card__badge">★ Excellent</span>
+              <div class="ai-card__icon-wrap">
+                <span class="material-icons">smart_toy</span>
+              </div>
+              <div class="ai-card__body">
+                <p class="ai-card__label">Campus AI</p>
+                <p class="ai-card__title">Agent</p>
+                <p class="ai-card__sub">Ask anything →</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row: Student Distribution & Teacher Distribution -->
+        <div class="dashboard__content">
+          <div class="dashboard__section">
+            <app-department-chart [filters]="filters"></app-department-chart>
+          </div>
+          <div class="dashboard__section">
+            <app-teacher-distribution [filters]="filters"></app-teacher-distribution>
+          </div>
+        </div>
+
+        <!-- Upcoming Events (replaces Performance Chart) -->
+        <div class="dashboard__content">
+          <div class="dashboard__section dashboard__section--full">
+            <app-upcoming-events></app-upcoming-events>
+          </div>
+        </div>
+
+      </div>
+  </div>
+  </div>
+</div>
+
+<div class="loading-screen" *ngIf="loading">
+  <div class="loading-screen__content">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading dashboard...</p>
+  </div>
+</div>
+

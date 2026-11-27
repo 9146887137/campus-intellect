@@ -1,0 +1,300 @@
+<div class="department-academics" [class.department-academics--embedded]="hideCloseButton">
+  <div class="academics-header">
+    <div class="header-content">
+      <div class="header-icon">
+        <span class="material-icons">school</span>
+      </div>
+      <div>
+        <h2>Department Academics</h2>
+        <p class="subtitle" *ngIf="departmentDisplayName">
+          {{ departmentDisplayName }} — subjects per class and subject teachers
+        </p>
+        <p class="subtitle" *ngIf="!departmentDisplayName">
+          Manage subjects and academic details for department classes
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="da-missing-dept" *ngIf="!departmentId">
+    <span class="material-icons">info</span>
+    <p>
+      No department is selected. Open
+      <strong>Departments</strong>
+      from chat or the menu, then choose
+      <strong>Manage subjects</strong>
+      on a department card to add subjects and assign teachers from that department.
+    </p>
+  </div>
+
+  <div class="academics-content" *ngIf="departmentId">
+    <!-- Classes List -->
+    <div class="classes-section">
+      <div class="section-header">
+        <h3>Classes</h3>
+        <p class="section-subtitle">Select a class to manage its subjects</p>
+      </div>
+
+      <div class="classes-grid" *ngIf="!isLoadingClasses; else loadingClasses">
+        <div 
+          class="class-card"
+          *ngFor="let classItem of classes"
+          [class.active]="selectedClassId === classItem.id"
+          (click)="selectClass(classItem.id)">
+          <div class="class-card__icon">
+            <span class="material-icons">class</span>
+          </div>
+          <div class="class-card__content">
+            <h4>{{ classItem.className }}</h4>
+            <p class="class-meta">
+              Section {{ classItem.section }} • {{ classItem.academicYear }}
+            </p>
+            <p class="subject-count">
+              {{ getSubjectsForClass(classItem.id).length }} subject(s)
+            </p>
+          </div>
+          <button 
+            type="button"
+            class="btn-add-subject"
+            (click)="openAddSubjectForm(classItem.id); $event.stopPropagation()">
+            <span class="material-icons">add</span>
+          </button>
+        </div>
+
+        <div class="empty-state" *ngIf="classes.length === 0">
+          <span class="material-icons">class</span>
+          <p>No classes found. Please add classes to the department first.</p>
+        </div>
+      </div>
+
+      <ng-template #loadingClasses>
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading classes...</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Subjects Section -->
+    <div class="subjects-section" *ngIf="selectedClassId">
+      <div class="section-header">
+        <h3>Subjects — {{ getClassById(selectedClassId)?.className }}</h3>
+        <button 
+          type="button"
+          class="btn btn-primary"
+          (click)="openAddSubjectForm(selectedClassId!)">
+          <span class="material-icons">add</span>
+          <span>Add Subject</span>
+        </button>
+      </div>
+
+      <div class="subjects-list" *ngIf="!isLoadingSubjects">
+        <div class="subject-card" *ngFor="let subject of getSubjectsForClass(selectedClassId)">
+          <div class="subject-card__content">
+            <div class="subject-info">
+              <div class="subject-header">
+                <h4>{{ subject.subjectName }}</h4>
+                <span class="badge" [class.annual]="subject.academicType === 'ANNUAL'"
+                      [class.semester]="subject.academicType === 'SEMESTER_WISE'">
+                  {{ subject.academicType }}
+                </span>
+              </div>
+              <p class="subject-code">Code: {{ subject.subjectCode }}</p>
+              <div class="subject-details">
+                <span *ngIf="subject.credits">
+                  <span class="material-icons">star</span>
+                  {{ subject.credits }} Credits
+                </span>
+                <span *ngIf="subject.maxMarks">
+                  <span class="material-icons">assessment</span>
+                  Max Marks: {{ subject.maxMarks }}
+                </span>
+                <span *ngIf="subject.subjectTeacherName">
+                  <span class="material-icons">person</span>
+                  {{ subject.subjectTeacherName }}
+                </span>
+              </div>
+              <p class="subject-description" *ngIf="subject.description">
+                {{ subject.description }}
+              </p>
+            </div>
+            <div class="subject-actions">
+              <button type="button" class="btn-edit" (click)="editSubject(subject)">
+                <span class="material-icons">edit</span>
+              </button>
+              <button type="button" class="btn-delete" (click)="deleteSubject(subject)">
+                <span class="material-icons">delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="getSubjectsForClass(selectedClassId).length === 0">
+          <span class="material-icons">book</span>
+          <p>No subjects yet. Add a subject and assign a teacher from this department.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Subject (aligned with lecture planner / create-event overlay) -->
+  <div
+    class="da-overlay"
+    [class.da-overlay--embedded]="hideCloseButton"
+    *ngIf="showAddSubjectForm"
+    (click)="cancelSubjectForm()">
+    <div class="da-dialog" (click)="$event.stopPropagation()">
+      <div class="da-header" *ngIf="!hideCloseButton">
+        <div class="da-header__brand">
+          <div class="da-logo" aria-hidden="true">
+            <span class="material-icons">menu_book</span>
+          </div>
+          <div class="da-header__text">
+            <p class="da-header__org">{{ institutionDisplayName }}</p>
+            <h2 class="da-header__title">{{ editingSubject ? 'Edit subject' : 'Add subject' }}</h2>
+            <p class="da-header__subtitle" *ngIf="departmentDisplayName">
+              {{ departmentDisplayName }} — faculty must belong to this department.
+            </p>
+          </div>
+        </div>
+        <button type="button" class="da-close" (click)="cancelSubjectForm(); $event.stopPropagation()" title="Close">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <div class="da-header da-header--compact" *ngIf="hideCloseButton">
+        <div class="da-header__brand">
+          <div class="da-logo da-logo--sm" aria-hidden="true">
+            <span class="material-icons">menu_book</span>
+          </div>
+          <div class="da-header__text">
+            <p class="da-header__org">{{ institutionDisplayName }}</p>
+            <h2 class="da-header__title">{{ editingSubject ? 'Edit subject' : 'Add subject' }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="da-body">
+        <form (ngSubmit)="saveSubject()" #subjectForm="ngForm">
+          <div class="form-group">
+            <label class="form-label" for="da-subjectName">
+              <span class="material-icons">text_fields</span>
+              Subject Name<span class="required-badge">*</span>
+            </label>
+            <input
+              type="text"
+              id="da-subjectName"
+              name="subjectName"
+              [(ngModel)]="newSubject.subjectName"
+              class="form-control"
+              placeholder="e.g., Mathematics"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="da-subjectCode">
+              <span class="material-icons">code</span>
+              Subject Code<span class="required-badge">*</span>
+            </label>
+            <input
+              type="text"
+              id="da-subjectCode"
+              name="subjectCode"
+              [(ngModel)]="newSubject.subjectCode"
+              class="form-control"
+              placeholder="e.g., MATH101"
+              required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="da-academicType">
+                <span class="material-icons">category</span>
+                Academic Type<span class="required-badge">*</span>
+              </label>
+              <select id="da-academicType" name="academicType" [(ngModel)]="newSubject.academicType" class="form-control" required>
+                <option value="ANNUAL">Annual</option>
+                <option value="SEMESTER_WISE">Semester Wise</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="da-credits">
+                <span class="material-icons">star</span>
+                Credits
+              </label>
+              <input
+                type="number"
+                id="da-credits"
+                name="credits"
+                [(ngModel)]="newSubject.credits"
+                class="form-control"
+                min="0"
+                max="10">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="da-maxMarks">
+                <span class="material-icons">assessment</span>
+                Max Marks
+              </label>
+              <input
+                type="number"
+                id="da-maxMarks"
+                name="maxMarks"
+                [(ngModel)]="newSubject.maxMarks"
+                class="form-control"
+                min="0"
+                max="1000">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="da-subjectTeacherId">
+              <span class="material-icons">person</span>
+              Subject teacher<span class="required-badge">*</span>
+            </label>
+            <p class="form-hint da-hint">
+              Only teachers assigned to this department appear here. This person becomes the default assignee when you schedule lectures for this subject.
+            </p>
+            <select
+              id="da-subjectTeacherId"
+              name="subjectTeacherId"
+              [(ngModel)]="newSubject.subjectTeacherId"
+              class="form-control"
+              required>
+              <option [ngValue]="null">Select department teacher</option>
+              <option *ngFor="let teacher of availableTeachers" [ngValue]="teacher.id">
+                {{ teacher.firstName }} {{ teacher.lastName }}{{ teacher.specialization ? ' — ' + teacher.specialization : '' }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="da-description">
+              <span class="material-icons">description</span>
+              Description
+            </label>
+            <textarea
+              id="da-description"
+              name="description"
+              [(ngModel)]="newSubject.description"
+              class="form-control form-textarea"
+              rows="4"
+              placeholder="Subject description"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-cancel" (click)="cancelSubjectForm()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="isLoading || !subjectForm.valid">
+              <span *ngIf="!isLoading">{{ editingSubject ? 'Update' : 'Add' }} Subject</span>
+              <span *ngIf="isLoading" class="spinner"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

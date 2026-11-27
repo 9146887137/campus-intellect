@@ -1,0 +1,160 @@
+<div class="modal-overlay" *ngIf="isOpen" (click)="onClose()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">Create New User</h2>
+      <button class="close-btn" (click)="onClose(); $event.stopPropagation()" type="button">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" class="modal-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstName">First Name <span class="required">*</span></label>
+          <input
+            type="text"
+            id="firstName"
+            [(ngModel)]="userData.firstName"
+            name="firstName"
+            placeholder="Enter first name"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="lastName">Last Name <span class="required">*</span></label>
+          <input
+            type="text"
+            id="lastName"
+            [(ngModel)]="userData.lastName"
+            name="lastName"
+            placeholder="Enter last name"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="username">Username <span class="required">*</span></label>
+        <input
+          type="text"
+          id="username"
+          [(ngModel)]="userData.username"
+          name="username"
+          placeholder="Choose a username"
+          required
+          [disabled]="isLoading"
+          class="form-input"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email <span class="required">*</span></label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="userData.email"
+          name="email"
+          placeholder="user@example.com"
+          required
+          [disabled]="isLoading"
+          class="form-input"
+        />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="userType">User Type <span class="required">*</span></label>
+          <select
+            id="userType"
+            [(ngModel)]="userData.userType"
+            name="userType"
+            (change)="onUserTypeChange()"
+            required
+            [disabled]="isLoading"
+            class="form-input"
+          >
+            <option value="STUDENT">Student</option>
+            <option value="TEACHER">Teacher</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="departments.length > 0">
+          <label for="departmentId">Department</label>
+          <select
+            id="departmentId"
+            [(ngModel)]="userData.departmentId"
+            name="departmentId"
+            [disabled]="isLoading"
+            class="form-input"
+          >
+            <option [value]="undefined">Select Department</option>
+            <option *ngFor="let dept of departments" [value]="dept.id">
+              {{ dept.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password">Password <span class="required">*</span></label>
+          <div class="password-wrapper">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              id="password"
+              [(ngModel)]="userData.password"
+              name="password"
+              placeholder="Create password"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+            <span class="password-toggle" (click)="togglePasswordVisibility()">
+              <span class="material-icons">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
+          <div class="password-wrapper">
+            <input
+              [type]="showConfirmPassword ? 'text' : 'password'"
+              id="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              name="confirmPassword"
+              placeholder="Confirm password"
+              required
+              [disabled]="isLoading"
+              class="form-input"
+            />
+            <span class="password-toggle" (click)="toggleConfirmPasswordVisibility()">
+              <span class="material-icons">{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="error-message" *ngIf="errorMessage">
+        <span class="material-icons">error_outline</span>
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" (click)="onClose()" [disabled]="isLoading">
+          Cancel
+        </button>
+        <button type="submit" class="btn-submit" [disabled]="isLoading">
+          <span *ngIf="!isLoading">Create User</span>
+          <span *ngIf="isLoading" class="spinner"></span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

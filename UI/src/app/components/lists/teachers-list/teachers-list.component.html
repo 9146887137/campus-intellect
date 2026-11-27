@@ -1,0 +1,121 @@
+<div class="list-container" (click)="onContainerClick($event)">
+  <div class="list-content">
+    <div class="list-header">
+      <p class="list-subtitle">View and manage all faculty members</p>
+      <button class="list-close-btn" *ngIf="!hideCloseButton" (click)="close(); $event.stopPropagation()" type="button" title="Close">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+    <div class="list-filters">
+      <div class="search-box">
+        <span class="material-icons search-icon">search</span>
+        <input 
+          type="text" 
+          class="search-input" 
+          placeholder="Search teachers by name, ID, email..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearch()">
+      </div>
+      
+      <select class="filter-select" (change)="onStatusFilterChange($any($event.target).value)">
+        <option value="">All Status</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+      </select>
+      
+      <select class="filter-select" (change)="onDepartmentFilterChange($any($event.target).value)">
+        <option value="">All Departments</option>
+        <option *ngFor="let dept of availableDepartments" [value]="dept">{{ dept }}</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="th-checkbox">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectAll"
+                  (change)="selectAll = !selectAll; toggleSelectAll()">
+              </th>
+              <th>Teacher ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Department</th>
+              <th>Specialization</th>
+              <th>Qualification</th>
+              <th>Status</th>
+              <th class="th-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let teacher of filteredTeachers" class="table-row">
+              <td class="td-checkbox">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedTeachers.has(teacher.id)"
+                  (change)="toggleSelect(teacher.id)">
+              </td>
+              <td class="td-id">{{ teacher.teacherId }}</td>
+              <td class="td-name">
+                <div class="user-cell">
+                  <div class="avatar">{{ getInitials(teacher.name) }}</div>
+                  <span>{{ teacher.name }}</span>
+                </div>
+              </td>
+              <td class="td-email">{{ teacher.email || '-' }}</td>
+              <td class="td-phone">{{ teacher.phoneNumber || '-' }}</td>
+              <td>{{ teacher.department || '-' }}</td>
+              <td>{{ teacher.subject || '-' }}</td>
+              <td>{{ teacher.qualification || '-' }}</td>
+              <td>
+                <span class="status-badge" 
+                      [class.status-active]="teacher.status === 'ACTIVE'"
+                      [class.status-inactive]="teacher.status === 'INACTIVE'">
+                  {{ teacher.status || 'ACTIVE' }}
+                </span>
+              </td>
+              <td class="td-actions">
+                <div class="action-buttons">
+                  <button class="btn-menu" (click)="toggleActionMenu(teacher.id, $event)" title="Actions">
+                    <span class="material-icons">more_vert</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="loading-state" *ngIf="loading">
+      <span class="material-icons spin">refresh</span>
+      <p>Loading teachers...</p>
+    </div>
+
+    <div class="empty-state" *ngIf="!loading && filteredTeachers.length === 0">
+      <span class="material-icons">people</span>
+      <h3>No teachers found</h3>
+      <p>Try adjusting your filters</p>
+    </div>
+  </div>
+
+  <!-- Fixed dropdown overlay - renders outside table to avoid clipping -->
+  <div class="action-menu-overlay" *ngIf="showActionMenu !== null && menuPosition && getSelectedTeacher() as teacher"
+       [style.top.px]="menuPosition.top"
+       [style.left.px]="menuPosition.left"
+       (click)="$event.stopPropagation()">
+    <button type="button" class="action-item" (click)="editTeacher(teacher); closeActionMenu()">
+      <span class="material-icons">edit</span>
+      <span>Edit</span>
+    </button>
+    <div class="action-menu-divider"></div>
+    <button type="button" class="action-item action-item-danger" (click)="deleteTeacher(teacher)">
+      <span class="material-icons">delete</span>
+      <span>Delete</span>
+    </button>
+  </div>
+</div>

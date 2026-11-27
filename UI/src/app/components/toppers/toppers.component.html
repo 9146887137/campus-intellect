@@ -1,0 +1,47 @@
+<div class="toppers-card">
+  <div class="toppers-card__header">
+    <h2 class="toppers-card__title">
+      Top Performers (Last 5 Years)
+    </h2>
+  </div>
+  <div class="toppers-card__content" *ngIf="!loading">
+    <div class="toppers-grid">
+      <div class="topper-card" *ngFor="let topper of toppers; let i = index" [class.selected]="selectedIndex === i" (click)="selectTopper(i)">
+        <div class="topper-card__rank-badge">
+          <span class="rank-number">#{{ i + 1 }}</span>
+        </div>
+        <div class="topper-card__header">
+          <div class="topper-card__medal" [style.background]="getMedalGradient(i)">
+            <span class="material-icons">workspace_premium</span>
+          </div>
+          <div class="topper-card__info">
+            <h3 class="topper-card__name">{{ topper.name }}</h3>
+            <div class="topper-card__badges">
+              <span class="year-badge">{{ topper.academicYear }}</span>
+              <span class="class-text">{{ topper.class }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="topper-card__divider"></div>
+        <div class="topper-card__performance">
+          <div class="performance-row">
+            <span class="performance-label">Score</span>
+            <span class="performance-value">{{ topper.percentage }}%</span>
+          </div>
+          <span class="performance-marks">Marks: {{ topper.obtainedMarks }}/{{ topper.totalMarks }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" *ngIf="loading">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading toppers...</p>
+  </div>
+</div>
+
+<app-student-profile 
+  *ngIf="showProfileModal && selectedStudent" 
+  [student]="selectedStudent"
+  (closeModal)="closeProfileModal()">
+</app-student-profile>
+

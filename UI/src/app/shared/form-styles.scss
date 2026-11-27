@@ -1,0 +1,134 @@
+// Shared form styles for all modals
+// Import this in modal components for consistent styling
+
+// Design tokens - use across all form components for excellent, consistent design
+$form-gap-row: 16px;      // Vertical gap between form rows
+$form-gap-col: 20px;      // Horizontal gap between columns
+$form-group-margin: 20px; // Margin between form groups/sections
+$form-section-gap: 24px;  // Gap between major sections (e.g. Basic Info, Contact)
+$form-label-gap: 6px;     // Gap between label and input
+$form-padding: 24px;      // Form body padding
+
+// Consistent Dropdown Styling
+select.form-control,
+select.form-input {
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background: white !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px 14px !important;
+  padding-right: 32px !important;
+  position: relative;
+
+  &::-ms-expand {
+    display: none;
+  }
+
+  &:hover {
+    border-color: #9564eb !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239564eb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-color: white !important;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #9564eb !important;
+    box-shadow: 0 0 0 3px rgba(149, 100, 235, 0.1) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239564eb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+    background-color: white !important;
+  }
+
+  &:disabled {
+    background-color: #F3F4F6 !important;
+    cursor: not-allowed;
+    opacity: 0.6;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  }
+
+  option {
+    padding: 10px 12px;
+    background: white;
+    color: #111827;
+    font-size: 13px;
+    
+    &:hover {
+      background: #F3F4F6;
+    }
+    
+    &:checked,
+    &:focus {
+      background: #9564eb;
+      color: white;
+    }
+  }
+}
+
+// Consistent Form Control Sizing
+.form-control,
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  transition: all 0.2s;
+  background: white;
+  color: #111827;
+  height: 36px;
+
+  &::placeholder {
+    color: #9ca3af;
+    font-size: 13px;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #9564eb;
+    box-shadow: 0 0 0 3px rgba(149, 100, 235, 0.1);
+    background: white;
+  }
+
+  &:hover:not(:focus):not(:disabled) {
+    border-color: #d1d5db;
+    background: white;
+  }
+
+  &:disabled {
+    background-color: #F3F4F6;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+// Consistent Modal Sizing
+.modal-content {
+  max-width: 700px;
+  max-height: 85vh;
+}
+
+// Consistent Form Label
+.form-label,
+label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 6px 0;
+}
+
+// Consistent Form Grid - excellent spacing
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $form-gap-row $form-gap-col;
+  margin-bottom: $form-group-margin;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: $form-gap-row;
+  }
+}

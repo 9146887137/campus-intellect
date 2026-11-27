@@ -1,0 +1,107 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">notifications</span>
+        </div>
+        <div>
+          <h2>Publish Notice</h2>
+          <p class="modal-header__subtitle">Create and publish a new notice</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form (ngSubmit)="onSubmit()" #noticeForm="ngForm">
+        <div class="form-group">
+          <label for="title" class="form-label">
+            <span class="label-icon">
+              <span class="material-icons">text_fields</span>
+            </span>
+            Notice Title<span class="required-badge">*</span>
+          </label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            [(ngModel)]="formData.title"
+            required
+            class="form-control"
+            placeholder="e.g., Mid-Term Examination Schedule">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="priority" class="form-label">
+              <span class="label-icon">
+                <span class="material-icons">priority_high</span>
+              </span>
+              Priority<span class="required-badge">*</span>
+            </label>
+            <select
+              id="priority"
+              name="priority"
+              [(ngModel)]="formData.priority"
+              required
+              class="form-control">
+              <option *ngFor="let priority of priorities" [value]="priority">
+                {{ priority }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="category" class="form-label">
+              <span class="label-icon">
+                <span class="material-icons">description</span>
+              </span>
+              Category<span class="required-badge">*</span>
+            </label>
+            <select
+              id="category"
+              name="category"
+              [(ngModel)]="formData.category"
+              required
+              class="form-control">
+              <option value="">Select Category</option>
+              <option *ngFor="let category of categories" [value]="category">
+                {{ category }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="content" class="form-label">
+            <span class="label-icon">
+              <span class="material-icons">description</span>
+            </span>
+            Notice Content<span class="required-badge">*</span>
+          </label>
+          <textarea
+            id="content"
+            name="content"
+            [(ngModel)]="formData.content"
+            required
+            class="form-control form-textarea"
+            placeholder="Enter the notice content here..."
+            rows="6"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">
+            Close
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            <span *ngIf="!isLoading">Publish Notice</span>
+            <span *ngIf="isLoading" class="spinner"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,57 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="notifications-panel" (click)="$event.stopPropagation()">
+    <!-- Header: Bell icon + Title + Close -->
+    <div class="panel-header">
+      <div class="header-icon-wrap">
+        <span class="material-icons">notifications</span>
+      </div>
+      <h2 class="panel-title">Notifications</h2>
+      <button type="button" class="close-btn" (click)="close(); $event.stopPropagation()" title="Close">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <!-- Sub-header: Settings | Read all | Clear all -->
+    <div class="panel-actions">
+      <a class="action-link settings-link" (click)="openSettings()" role="button">
+        <span class="material-icons">settings</span>
+        Settings
+      </a>
+      <div class="action-links-right">
+        <button type="button" class="action-link" (click)="markAllAsRead(); $event.stopPropagation()">Read all</button>
+        <span class="action-separator">|</span>
+        <button type="button" class="action-link" (click)="clearAll(); $event.stopPropagation()">Clear all</button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <div class="loading-spinner" *ngIf="loading">
+        <span class="material-icons spin">refresh</span>
+        <p>Loading notifications...</p>
+      </div>
+
+      <div class="notifications-list" *ngIf="!loading">
+        <div class="section-label">Previous</div>
+
+        <div *ngFor="let notification of notifications" class="notification-item">
+          <div class="notification-row">
+            <h4 class="notification-title">{{ notification.title }}</h4>
+            <span class="unread-dot" *ngIf="notification.status === 'UNREAD'"></span>
+          </div>
+          <p class="notification-message" *ngIf="notification.message">{{ notification.message }}</p>
+          <div class="notification-footer">
+            <span class="notification-time">{{ getRelativeTime(notification.createdTime) }}</span>
+            <button type="button" class="btn-open" (click)="openNotification(notification); $event.stopPropagation()">
+              Open
+            </button>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="notifications.length === 0">
+          <span class="material-icons">notifications_none</span>
+          <p>No notifications</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

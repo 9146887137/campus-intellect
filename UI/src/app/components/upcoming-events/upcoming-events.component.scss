@@ -1,0 +1,449 @@
+// ── Animations ────────────────────────────────────────────────────────────────
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes dotPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+  60%       { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+}
+@keyframes liveBlink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+// ── Card ──────────────────────────────────────────────────────────────────────
+.events-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border: 1px solid #f0f0f5;
+  width: 100%;
+  box-sizing: border-box;
+
+  // ── Header ────────────────────────────────────────────────────────────
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  &__header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__icon-wrap {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+
+    .material-icons { font-size: 22px; color: #fff; }
+  }
+
+  &__title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 3px 0;
+  }
+
+  &__subtitle {
+    font-size: 12px;
+    color: #9ca3af;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  // ── Count badge (replaces View All) ───────────────────────────────────
+  &__count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    border: 1px solid #e0e7ff;
+    padding: 8px 16px;
+    border-radius: 100px;
+  }
+
+  &__count-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+    animation: dotPulse 2s ease-in-out infinite;
+  }
+
+  &__count-num {
+    font-size: 16px;
+    font-weight: 800;
+    color: #6366f1;
+    line-height: 1;
+  }
+
+  &__count-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+  }
+}
+
+// ── Loading ───────────────────────────────────────────────────────────────────
+.events-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 52px 24px;
+  color: #9ca3af;
+  gap: 10px;
+
+  .material-icons {
+    font-size: 36px;
+    color: #6366f1;
+    opacity: 0.6;
+    animation: spin 1s linear infinite;
+  }
+
+  p { margin: 0; font-size: 13px; }
+}
+
+// ── Empty State ───────────────────────────────────────────────────────────────
+.events-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 52px 24px;
+  text-align: center;
+
+  &__icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    border: 1px solid #e0e7ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+
+    .material-icons { font-size: 34px; color: #a5b4fc; }
+  }
+
+  h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #374151;
+    margin: 0 0 6px 0;
+  }
+
+  p {
+    font-size: 13px;
+    color: #9ca3af;
+    margin: 0;
+  }
+}
+
+// ── Event List Grid ───────────────────────────────────────────────────────────
+.events-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+
+  @media (max-width: 1100px) { grid-template-columns: 1fr; }
+}
+
+// ── Event Card ────────────────────────────────────────────────────────────────
+.event-item {
+  background: #ffffff;
+  border: 1px solid #e9eaf3;
+  border-left: 3px solid var(--accent, #6366f1);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  position: relative;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+    border-color: #d4d6ea;
+    border-left-color: var(--accent, #6366f1);
+  }
+
+  &--expanded {
+    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.1);
+    border-color: #d4d6ea;
+    border-left-color: var(--accent, #6366f1);
+
+    .event-item__expand { color: #6366f1; }
+  }
+
+  // ── Inner flex row ────────────────────────────────────────────────────
+  &__inner {
+    display: flex;
+    align-items: stretch;
+    padding: 11px 12px;
+    gap: 0;
+  }
+
+  // ── Date block ────────────────────────────────────────────────────────
+  &__date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px;
+    max-width: 46px;
+    padding: 8px 6px;
+    background: var(--accent, #6366f1);
+    border-radius: 8px;
+    flex-shrink: 0;
+    gap: 0;
+  }
+
+  &__date-day {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1;
+    letter-spacing: -0.5px;
+  }
+
+  &__date-month {
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.9);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-top: 2px;
+  }
+
+  &__date-wd {
+    font-size: 8.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-top: 1px;
+  }
+
+  // ── Vertical divider ──────────────────────────────────────────────────
+  &__divider {
+    width: 1px;
+    background: #eef0f8;
+    margin: 0 11px;
+    flex-shrink: 0;
+  }
+
+  // ── Content ───────────────────────────────────────────────────────────
+  &__content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  // ── Top badges row ────────────────────────────────────────────────────
+  &__badges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  &__status {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: liveBlink 1.2s ease-in-out infinite;
+    }
+  }
+
+  &__countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+
+    .material-icons { font-size: 10px; }
+  }
+
+  // ── Title ─────────────────────────────────────────────────────────────
+  &__title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  // ── Info chips ────────────────────────────────────────────────────────
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #6b7280;
+    white-space: nowrap;
+
+    .material-icons { font-size: 11px; color: #9ca3af; }
+
+    &--attendees {
+      color: #6366f1;
+      font-weight: 600;
+      .material-icons { color: #818cf8; }
+    }
+  }
+
+  // ── Expandable Agenda ─────────────────────────────────────────────────
+  &__agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px dashed #e9eaf3;
+    background: #fafaff;
+    animation: slideDown 0.18s ease;
+  }
+
+  &__agenda-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__agenda-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+
+    .material-icons { font-size: 12px; }
+  }
+
+  &__agenda-text {
+    font-size: 12px;
+    color: #374151;
+    line-height: 1.55;
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  &__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  &__group-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #374151;
+    background: #f0f4ff;
+    border: 1px solid #c7d2fe;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  &__group-count {
+    font-size: 10px;
+    font-weight: 700;
+    color: #6366f1;
+    background: #e0e7ff;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // ── Expand toggle (right-side chevron) ───────────────────────────────
+  &__expand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: 6px;
+    color: #c7cadf;
+    transition: color 0.15s, transform 0.2s;
+
+    .material-icons { font-size: 18px; }
+  }
+
+  &:hover &__expand { color: #6366f1; }
+  &--expanded &__expand {
+    color: #6366f1;
+    .material-icons { transform: none; }
+  }
+
+  // ── Agenda empty note ────────────────────────────────────────────────
+  &__agenda-empty {
+    font-size: 12px;
+    color: #9ca3af;
+    margin: 0;
+    font-style: italic;
+  }
+}
+
+// ── Status colours ────────────────────────────────────────────────────────────
+.status--scheduled  { background: #dbeafe; color: #1d4ed8; }
+.status--published  { background: #d1fae5; color: #065f46; }
+.status--cancelled  { background: #fee2e2; color: #b91c1c; }
+.status--completed  { background: #f3f4f6; color: #4b5563; }
+.status--live       { background: #fef3c7; color: #b45309; }
+
+// ── Countdown colours ─────────────────────────────────────────────────────────
+.countdown--today    { background: #dcfce7; color: #15803d; }
+.countdown--tomorrow { background: #fef9c3; color: #b45309; }
+.countdown--soon     { background: #e0e7ff; color: #4f46e5; }
+.countdown--later    { background: #f3f4f6; color: #6b7280; }

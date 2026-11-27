@@ -1,0 +1,449 @@
+.navigation {
+  width: 260px;
+  height: 100vh;
+  background: #ffffff;
+  border-right: 1px solid rgba(229, 231, 235, 0.8);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.04);
+
+  &.collapsed {
+    width: 64px;
+
+    /* Remove horizontal padding from the menu list so icons have full 64px to work with */
+    .navigation__menu {
+      padding: 1rem 0;
+    }
+
+    .navigation__label,
+    .navigation__badge,
+    .navigation__submenu,
+    .navigation__chevron {
+      display: none;
+    }
+
+    /* Tight horizontal margin so icon sits centered in the 64px rail */
+    .navigation__item {
+      margin: 2px 8px;
+
+      /* Hide the decorative section-divider lines */
+      &::after {
+        display: none !important;
+      }
+    }
+
+    .navigation__link {
+      justify-content: center;
+      padding: 10px;
+      border-radius: 12px;
+
+      /* Kill the slide-right hover — looks wrong when there's no label */
+      &:hover {
+        transform: none;
+
+        .navigation__icon {
+          transform: scale(1.12);
+          color: #111827;
+        }
+      }
+
+      /* Remove the right-side white dot (it falls outside the icon area) */
+      &::after {
+        display: none !important;
+      }
+    }
+
+    /* Active item: keep the dark pill but remove the dot */
+    .navigation__item.active .navigation__link {
+      &::after {
+        display: none !important;
+      }
+      &:hover {
+        transform: none;
+      }
+    }
+
+    .navigation__icon {
+      margin: 0;
+      flex-shrink: 0;
+    }
+  }
+
+  @media (max-width: 768px) {
+    width: 64px;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &.open {
+      transform: translateX(0);
+      box-shadow: 6px 0 40px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  &__menu {
+    list-style: none;
+    padding: 1.25rem 0.75rem;
+    margin: 0;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    
+    &::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+      margin: 8px 0;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.3);
+      }
+    }
+  }
+
+  &__item {
+    margin: 0.2rem 0.5rem;
+    position: relative;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    color: #6b7280;
+    text-decoration: none;
+    border-radius: 14px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    position: relative;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    overflow: hidden;
+    
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.05);
+      opacity: 0;
+      transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 14px;
+    }
+
+    &:hover {
+      color: #111827;
+      transform: translateX(2px);
+
+      &::before {
+        opacity: 1;
+      }
+
+      .navigation__icon {
+        transform: scale(1.08);
+        color: #111827;
+      }
+
+      .navigation__label {
+        transform: translateX(2px);
+      }
+    }
+
+    &.has-children {
+      cursor: pointer;
+    }
+  }
+
+  &__item.active &__link {
+    background: #111827;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transform: translateX(0);
+    position: relative;
+
+    &::before {
+      opacity: 0;
+    }
+    
+    &::after {
+      content: '';
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 50%;
+    }
+
+    .navigation__icon {
+      transform: scale(1.05);
+      color: #ffffff;
+    }
+
+    .navigation__chevron {
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    &:hover {
+      background: #1f2937;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transform: translateX(0) translateY(-1px);
+    }
+  }
+
+  &__icon {
+    font-size: 20px;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000000;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+  }
+
+  &__label {
+    flex: 1;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  &__badge {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 10px;
+    min-width: 22px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+
+  &__chevron {
+    font-size: 18px;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #000000;
+    flex-shrink: 0;
+
+    &.rotated {
+      transform: rotate(90deg);
+      color: #111827;
+    }
+  }
+
+  &__submenu {
+    list-style: none;
+    padding: 0.5rem 0;
+    margin: 0.35rem 0 0.5rem 0;
+    background: rgba(249, 250, 251, 0.8);
+    border-radius: 10px;
+    margin-left: 1rem;
+    position: relative;
+    animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+      max-height: 0;
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      max-height: 500px;
+    }
+  }
+
+  &__subitem {
+    margin: 0.1rem 0.5rem;
+  }
+
+  &__sublink {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.85rem;
+    color: #6b7280;
+    font-size: 0.8125rem;
+    text-decoration: none;
+    border-radius: 10px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    font-weight: 600;
+    position: relative;
+    
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 5px;
+      height: 5px;
+      background: #111827;
+      border-radius: 50%;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 8px rgba(149, 100, 235, 0.6);
+    }
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #111827;
+      transform: translateX(4px);
+      padding-left: 1.5rem;
+
+      &::before {
+        opacity: 1;
+      }
+
+      .navigation__subicon {
+        color: #111827;
+        transform: scale(1.15);
+      }
+
+      .navigation__sublabel {
+        transform: translateX(2px);
+      }
+    }
+  }
+
+  &__subitem.active &__sublink {
+    background: #111827;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    padding-left: 1.5rem;
+    position: relative;
+
+    &::before {
+      opacity: 1;
+      background: #ffffff;
+    }
+
+    .navigation__subicon {
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+    
+    &:hover {
+      background: #1f2937;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transform: translateX(4px) translateY(-1px);
+    }
+  }
+
+  &__subicon {
+    font-size: 18px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000000;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+  }
+
+  &__sublabel {
+    flex: 1;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+// Add smooth scrolling behavior
+* {
+  scroll-behavior: smooth;
+}
+
+// Subtle section dividers — only in expanded state
+.navigation:not(.collapsed) .navigation__menu {
+  .navigation__item:nth-child(2),
+  .navigation__item:nth-child(6) {
+    &::after {
+      content: '';
+      display: block;
+      height: 1px;
+      background: rgba(229, 231, 235, 0.8);
+      margin: 0.75rem 0.5rem;
+      opacity: 0.6;
+    }
+  }
+}
+
+// Tooltip for collapsed state
+.navigation.collapsed {
+  .navigation__link {
+    position: relative;
+
+    &:hover::before {
+      /* Block the default ::before hover overlay so the tooltip-only hover is clean */
+      opacity: 0 !important;
+    }
+
+    &:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: #111827;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      z-index: 1100;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+      animation: tooltipFade 0.15s ease-out;
+      pointer-events: none;
+      /* Small left arrow */
+      border-left: none;
+    }
+  }
+}
+
+@keyframes tooltipFade {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}

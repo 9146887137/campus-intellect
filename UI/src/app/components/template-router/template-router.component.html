@@ -1,0 +1,358 @@
+<!-- Campus Agent: Full chat when no component, split (chat left | component right) when template route found -->
+<ng-container *ngIf="hasRoute('campus-agent')">
+  <!-- Full view: chat takes entire screen -->
+  <div class="chat-full-view" *ngIf="!getChatPanelRoute()">
+    <app-chat [embedded]="true"></app-chat>
+  </div>
+  <!-- Split view: chat minimized left, component right with close button -->
+  <div class="chat-split-layout" *ngIf="getChatPanelRoute()">
+    <div class="chat-split-layout__chat">
+      <app-chat [embedded]="true" [narrowMode]="true"></app-chat>
+    </div>
+    <div class="chat-split-layout__panel">
+      <div class="chat-panel-component">
+        <div class="chat-panel-component__header">
+          <span class="chat-panel-component__title">{{ getPanelTitle() }}</span>
+          <button class="chat-panel-component__close" (click)="closePanel()" type="button" title="Close panel">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+        <div class="chat-panel-component__body">
+          <app-schedule-meeting-modal 
+            *ngIf="getChatPanelRoute() === 'schedule-meeting'" 
+            [bindingData]="getBindingData('schedule-meeting')"
+            [hideCloseButton]="true">
+          </app-schedule-meeting-modal>
+          <app-lecture-planner-modal
+            *ngIf="getChatPanelRoute() === 'lecture-planner'"
+            [bindingData]="getBindingData('lecture-planner')"
+            [hideCloseButton]="true">
+          </app-lecture-planner-modal>
+          <app-uploads-modal 
+            *ngIf="getChatPanelRoute() === 'uploads'"
+            [bindingData]="getBindingData('uploads')"
+            [hideCloseButton]="true">
+          </app-uploads-modal>
+          <app-enroll-student-modal 
+            *ngIf="getChatPanelRoute() === 'enroll-student'" 
+            [bindingData]="getBindingData('enroll-student')"
+            [hideCloseButton]="true">
+          </app-enroll-student-modal>
+          <app-create-department-modal 
+            *ngIf="getChatPanelRoute() === 'create-department'" 
+            [bindingData]="getBindingData('create-department')"
+            [hideCloseButton]="true">
+          </app-create-department-modal>
+          <app-create-event-modal 
+            *ngIf="getChatPanelRoute() === 'create-event'" 
+            [bindingData]="getBindingData('create-event')"
+            [hideCloseButton]="true">
+          </app-create-event-modal>
+          <app-publish-notice-modal 
+            *ngIf="getChatPanelRoute() === 'publish-notice'" 
+            [bindingData]="getBindingData('publish-notice')"
+            [hideCloseButton]="true">
+          </app-publish-notice-modal>
+          <app-work-group-modal 
+            *ngIf="getChatPanelRoute() === 'work-group-modal'" 
+            [bindingData]="getBindingData('work-group-modal')"
+            [hideCloseButton]="true">
+          </app-work-group-modal>
+          <app-request-document-modal 
+            *ngIf="getChatPanelRoute() === 'request-document'" 
+            [bindingData]="getBindingData('request-document')"
+            [hideCloseButton]="true">
+          </app-request-document-modal>
+          <app-students-list *ngIf="getChatPanelRoute() === 'students-list'"></app-students-list>
+          <app-teachers-list *ngIf="getChatPanelRoute() === 'teachers-list'"></app-teachers-list>
+          <app-groups-list 
+            *ngIf="getChatPanelRoute() === 'groups-list'" 
+            [bindingData]="getBindingData('groups-list')">
+          </app-groups-list>
+          <app-departments-list *ngIf="getChatPanelRoute() === 'departments-list'"></app-departments-list>
+          <app-meeting-events-calendar 
+            *ngIf="getChatPanelRoute() === 'meeting-events-calendar'"
+            [bindingData]="getBindingData('meeting-events-calendar')">
+          </app-meeting-events-calendar>
+          <app-tasks-list 
+            *ngIf="getChatPanelRoute() === 'tasks-list'" 
+            [bindingData]="getBindingData('tasks-list')"
+            [hideCloseButton]="true">
+          </app-tasks-list>
+          <app-student-calendar
+            *ngIf="getChatPanelRoute() === 'student-calendar'"
+            [hideCloseButton]="true">
+          </app-student-calendar>
+          <app-admission-dashboard *ngIf="getChatPanelRoute() === 'admission-dashboard'"></app-admission-dashboard>
+          <app-accounting-dashboard *ngIf="getChatPanelRoute() === 'accounting-dashboard'"></app-accounting-dashboard>
+          <app-document-verification-dashboard *ngIf="getChatPanelRoute() === 'document-verification-dashboard'"></app-document-verification-dashboard>
+          <app-student-progress-list *ngIf="getChatPanelRoute() === 'student-progress-list'"></app-student-progress-list>
+          <app-attendance-dashboard *ngIf="getChatPanelRoute() === 'attendance-dashboard'"></app-attendance-dashboard>
+          <app-create-teacher-group-modal 
+            *ngIf="getChatPanelRoute() === 'create-teacher-group'" 
+            [bindingData]="getBindingData('create-teacher-group')"
+            [hideCloseButton]="true">
+          </app-create-teacher-group-modal>
+          <app-add-teacher-modal 
+            *ngIf="getChatPanelRoute() === 'add-teacher'" 
+            [bindingData]="getBindingData('add-teacher')"
+            [hideCloseButton]="true">
+          </app-add-teacher-modal>
+          <app-department-academics 
+            *ngIf="getChatPanelRoute() === 'department-academics'" 
+            [bindingData]="getBindingData('department-academics')"
+            [hideCloseButton]="true">
+          </app-department-academics>
+          <app-subject-details 
+            *ngIf="getChatPanelRoute() === 'subject-details'" 
+            [bindingData]="getBindingData('subject-details')">
+          </app-subject-details>
+          <app-profile-popup 
+            *ngIf="getChatPanelRoute() === 'profile-popup'" 
+            [bindingData]="getBindingData('profile-popup')">
+          </app-profile-popup>
+          <app-notifications 
+            *ngIf="getChatPanelRoute() === 'notifications'" 
+            [bindingData]="getBindingData('notifications')">
+          </app-notifications>
+          <app-support-list 
+            *ngIf="getChatPanelRoute() === 'support-list'" 
+            [hideCloseButton]="true">
+          </app-support-list>
+          <app-document-request-list 
+            *ngIf="getChatPanelRoute() === 'document-request-list'"
+            [hideCloseButton]="true">
+          </app-document-request-list>
+          <app-document-management 
+            *ngIf="getChatPanelRoute() === 'document-management'"
+            [hideCloseButton]="true">
+          </app-document-management>
+          <app-add-support-modal 
+            *ngIf="getChatPanelRoute() === 'add-support'" 
+            [bindingData]="getBindingData('add-support')"
+            [hideCloseButton]="true">
+          </app-add-support-modal>
+          <app-support-detail-modal 
+            *ngIf="getChatPanelRoute() === 'support-detail-modal'" 
+            [bindingData]="getBindingData('support-detail-modal')">
+          </app-support-detail-modal>
+          <app-create-payment-modal 
+            *ngIf="getChatPanelRoute() === 'create-payment'" 
+            [bindingData]="getBindingData('create-payment')"
+            [hideCloseButton]="true">
+          </app-create-payment-modal>
+          <app-create-fee-modal 
+            *ngIf="getChatPanelRoute() === 'create-fee'" 
+            [bindingData]="getBindingData('create-fee')"
+            [hideCloseButton]="true">
+          </app-create-fee-modal>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Students List (standalone when not in chat panel) -->
+<app-students-list 
+  *ngIf="hasRoute('students-list') && !isInChatPanel('students-list')"
+  [hideCloseButton]="true">
+</app-students-list>
+
+<!-- Enroll Student Modal (standalone when not in campus-agent) -->
+<app-enroll-student-modal 
+  *ngIf="hasRoute('enroll-student') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('enroll-student')">
+</app-enroll-student-modal>
+
+<!-- Request Document Modal (standalone when not in campus-agent) -->
+<app-request-document-modal 
+  *ngIf="hasRoute('request-document') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('request-document')">
+</app-request-document-modal>
+
+<!-- Schedule Meeting Modal (standalone when not in campus-agent) -->
+<app-schedule-meeting-modal 
+  *ngIf="hasRoute('schedule-meeting') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('schedule-meeting')">
+</app-schedule-meeting-modal>
+
+<app-lecture-planner-modal
+  *ngIf="hasRoute('lecture-planner') && !hasRoute('campus-agent')"
+  [bindingData]="getBindingData('lecture-planner')">
+</app-lecture-planner-modal>
+
+<!-- Uploads Modal (standalone when not in campus-agent) -->
+<app-uploads-modal 
+  *ngIf="hasRoute('uploads') && !hasRoute('campus-agent')"
+  [bindingData]="getBindingData('uploads')">
+</app-uploads-modal>
+
+<!-- Teachers List (standalone when not in chat panel) -->
+<app-teachers-list 
+  *ngIf="hasRoute('teachers-list') && !isInChatPanel('teachers-list')"
+  [hideCloseButton]="true">
+</app-teachers-list>
+
+<!-- Tasks List (standalone when not in chat panel) -->
+<app-tasks-list 
+  *ngIf="hasRoute('tasks-list') && !isInChatPanel('tasks-list')" 
+  [bindingData]="getBindingData('tasks-list')">
+</app-tasks-list>
+
+<!-- Student Calendar (standalone when not in chat panel) -->
+<app-student-calendar 
+  *ngIf="hasRoute('student-calendar') && !isInChatPanel('student-calendar')">
+</app-student-calendar>
+
+<!-- Subject Details (standalone when not in chat panel) -->
+<app-subject-details 
+  *ngIf="hasRoute('subject-details') && !isInChatPanel('subject-details')" 
+  [bindingData]="getBindingData('subject-details')">
+</app-subject-details>
+
+<!-- Create Teacher Group Modal (standalone when not in chat panel) -->
+<app-create-teacher-group-modal 
+  *ngIf="hasRoute('create-teacher-group') && !isInChatPanel('create-teacher-group')" 
+  [bindingData]="getBindingData('create-teacher-group')">
+</app-create-teacher-group-modal>
+
+<!-- Settings (standalone when not in chat panel) -->
+<app-settings-page
+  *ngIf="hasRoute('settings-page') && !isInChatPanel('settings-page')">
+</app-settings-page>
+
+<!-- Profile Popup (standalone when not in chat panel) -->
+<app-profile-popup 
+  *ngIf="hasRoute('profile-popup') && !isInChatPanel('profile-popup')" 
+  [bindingData]="getBindingData('profile-popup')">
+</app-profile-popup>
+
+<!-- Notifications (standalone when not in chat panel) -->
+<app-notifications 
+  *ngIf="hasRoute('notifications') && !isInChatPanel('notifications')" 
+  [bindingData]="getBindingData('notifications')">
+</app-notifications>
+
+<!-- Work Group Modal (standalone when not in campus-agent) -->
+<app-work-group-modal 
+  *ngIf="hasRoute('work-group-modal') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('work-group-modal')">
+</app-work-group-modal>
+
+<!-- Groups List (standalone when not in chat panel) -->
+<app-groups-list 
+  *ngIf="hasRoute('groups-list') && !isInChatPanel('groups-list')" 
+  [bindingData]="getBindingData('groups-list')">
+</app-groups-list>
+
+<!-- Create Department Modal (standalone when not in campus-agent) -->
+<app-create-department-modal 
+  *ngIf="hasRoute('create-department') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('create-department')">
+</app-create-department-modal>
+
+<!-- Publish Notice Modal (standalone when not in campus-agent) -->
+<app-publish-notice-modal 
+  *ngIf="hasRoute('publish-notice') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('publish-notice')">
+</app-publish-notice-modal>
+
+<!-- Meeting Events Calendar (standalone when not in chat panel) -->
+<app-meeting-events-calendar 
+  *ngIf="hasRoute('meeting-events-calendar') && !isInChatPanel('meeting-events-calendar')"
+  [bindingData]="getBindingData('meeting-events-calendar')">
+</app-meeting-events-calendar>
+
+<!-- Create Event Modal (standalone when not in campus-agent) -->
+<app-create-event-modal 
+  *ngIf="hasRoute('create-event') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('create-event')">
+</app-create-event-modal>
+
+<!-- Event Detail Modal -->
+<app-event-detail-modal
+  *ngIf="hasRoute('event-detail')"
+  [bindingData]="getBindingData('event-detail')">
+</app-event-detail-modal>
+
+<!-- Add Teacher Modal (standalone when not in chat panel) -->
+<app-add-teacher-modal 
+  *ngIf="hasRoute('add-teacher') && !isInChatPanel('add-teacher')" 
+  [bindingData]="getBindingData('add-teacher')">
+</app-add-teacher-modal>
+
+<!-- Department Academics (standalone only when campus-agent shell is not active — panel hosts it when agent is open) -->
+<app-department-academics 
+  *ngIf="hasRoute('department-academics') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('department-academics')">
+</app-department-academics>
+
+<!-- Departments List (standalone only when campus-agent shell is not active) -->
+<app-departments-list 
+  *ngIf="hasRoute('departments-list') && !hasRoute('campus-agent')">
+</app-departments-list>
+
+<!-- Admission Dashboard (standalone when not in chat panel) -->
+<app-admission-dashboard 
+  *ngIf="hasRoute('admission-dashboard') && !isInChatPanel('admission-dashboard')">
+</app-admission-dashboard>
+
+<!-- Accounting Dashboard (standalone when not in chat panel) -->
+<app-accounting-dashboard 
+  *ngIf="hasRoute('accounting-dashboard') && !isInChatPanel('accounting-dashboard')">
+</app-accounting-dashboard>
+
+<!-- Document Verification Dashboard (standalone when not in chat panel) -->
+<app-document-verification-dashboard 
+  *ngIf="hasRoute('document-verification-dashboard') && !isInChatPanel('document-verification-dashboard')">
+</app-document-verification-dashboard>
+
+<!-- Student Progress List (standalone when not in chat panel) -->
+<app-student-progress-list 
+  *ngIf="hasRoute('student-progress-list') && !isInChatPanel('student-progress-list')">
+</app-student-progress-list>
+
+<!-- Attendance Dashboard (standalone when not in chat panel) -->
+<app-attendance-dashboard 
+  *ngIf="hasRoute('attendance-dashboard') && !isInChatPanel('attendance-dashboard')">
+</app-attendance-dashboard>
+
+<!-- Support List (standalone when not in chat panel) -->
+<app-support-list 
+  *ngIf="hasRoute('support-list') && !isInChatPanel('support-list')"
+  [hideCloseButton]="true">
+</app-support-list>
+
+<!-- Document Request List (standalone when not in chat panel) -->
+<app-document-request-list 
+  *ngIf="hasRoute('document-request-list') && !isInChatPanel('document-request-list')">
+</app-document-request-list>
+
+<!-- Document Management (standalone when not in chat panel) -->
+<app-document-management 
+  *ngIf="hasRoute('document-management') && !isInChatPanel('document-management')">
+</app-document-management>
+
+<!-- Add Support Modal (standalone when not in campus-agent) -->
+<app-add-support-modal 
+  *ngIf="hasRoute('add-support') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('add-support')">
+</app-add-support-modal>
+
+<!-- Support Detail Modal (standalone when not in campus-agent) -->
+<app-support-detail-modal 
+  *ngIf="hasRoute('support-detail-modal') && !hasRoute('campus-agent')" 
+  [bindingData]="getBindingData('support-detail-modal')">
+</app-support-detail-modal>
+
+<!-- Create Payment Modal (standalone when not in campus-agent) -->
+<app-create-payment-modal
+  *ngIf="hasRoute('create-payment') && !hasRoute('campus-agent')"
+  [bindingData]="getBindingData('create-payment')">
+</app-create-payment-modal>
+
+<!-- Create Fee Modal (standalone when not in campus-agent) -->
+<app-create-fee-modal
+  *ngIf="hasRoute('create-fee') && !hasRoute('campus-agent')"
+  [bindingData]="getBindingData('create-fee')">
+</app-create-fee-modal>

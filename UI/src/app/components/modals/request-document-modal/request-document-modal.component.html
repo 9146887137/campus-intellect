@@ -1,0 +1,150 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">description</span>
+        </div>
+        <div>
+          <h2>Request Document</h2>
+          <p class="modal-header__subtitle">Submit a document request for approval</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="info-box">
+        <span class="material-icons">info</span>
+        <p>Your document request will be sent to HOD for approval. Status: <strong>PENDING</strong></p>
+      </div>
+
+      <form (ngSubmit)="onSubmit()">
+        <div class="form-group" *ngFor="let field of fields">
+          <label [for]="field.name">
+            {{ field.label }}
+            <span class="required" *ngIf="field.required">*</span>
+          </label>
+          
+          <input
+            *ngIf="field.type === 'text' || field.type === 'tel'"
+            [type]="field.type"
+            [id]="field.name"
+            [name]="field.name"
+            [(ngModel)]="formData[field.name]"
+            [required]="field.required"
+            [pattern]="field.pattern"
+            class="form-control"
+            [placeholder]="'Enter ' + field.label.toLowerCase()">
+          
+          <select
+            *ngIf="field.type === 'select'"
+            [id]="field.name"
+            [name]="field.name"
+            [(ngModel)]="formData[field.name]"
+            [required]="field.required"
+            class="form-control">
+            <option value="">Select {{ field.label }}</option>
+            <option *ngFor="let option of field.options" [value]="option">
+              {{ field.name === 'documentType' ? getDocumentTypeLabel(option) : option }}
+            </option>
+          </select>
+
+          <textarea
+            *ngIf="field.type === 'textarea'"
+            [id]="field.name"
+            [name]="field.name"
+            [(ngModel)]="formData[field.name]"
+            [required]="field.required"
+            class="form-control"
+            rows="4"
+            [placeholder]="'Enter ' + field.label.toLowerCase()"></textarea>
+
+          <span class="field-hint" *ngIf="field.hint">{{ field.hint }}</span>
+        </div>
+
+        <!-- Default form when no custom fields -->
+        <ng-container *ngIf="fields.length === 0">
+          <div class="form-group">
+            <label for="documentType">Document Type <span class="required">*</span></label>
+            <select id="documentType" name="documentType" [(ngModel)]="formData.documentType" required class="form-control">
+              <option value="">Select document type</option>
+              <option *ngFor="let dt of documentTypes" [value]="dt.value">{{ dt.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="remarks">Remarks (optional)</label>
+            <textarea id="remarks" name="remarks" [(ngModel)]="formData.remarks" class="form-control" rows="3" placeholder="Any additional notes for your request"></textarea>
+          </div>
+        </ng-container>
+
+        <div class="workflow-info">
+          <h4>Document Request Workflow</h4>
+          <div class="flow-diagram">
+
+            <div class="flow-node flow-node--start">
+              <div class="flow-icon"><span class="material-icons">circle</span></div>
+              <span class="flow-label">Start</span>
+            </div>
+
+            <div class="flow-arrow"><div class="flow-line"></div><span class="material-icons flow-arrow-head">arrow_forward</span></div>
+
+            <div class="flow-node flow-node--task flow-node--active">
+              <div class="flow-icon"><span class="material-icons">send</span></div>
+              <span class="flow-label">Request Submitted</span>
+            </div>
+
+            <div class="flow-arrow"><div class="flow-line"></div><span class="material-icons flow-arrow-head">arrow_forward</span></div>
+
+            <div class="flow-node flow-node--gateway">
+              <div class="flow-icon"><span class="material-icons">account_circle</span></div>
+              <span class="flow-label">HOD Approval</span>
+              <div class="gateway-branches">
+                <span class="gateway-branch gateway-branch--approve">Approve</span>
+                <span class="gateway-branch gateway-branch--reject">Reject</span>
+              </div>
+            </div>
+
+            <div class="flow-arrow"><div class="flow-line"></div><span class="material-icons flow-arrow-head">arrow_forward</span></div>
+
+            <!-- Admin Publish step -->
+            <div class="flow-node flow-node--task flow-node--admin">
+              <div class="flow-icon"><span class="material-icons">publish</span></div>
+              <span class="flow-label">Admin Publish</span>
+            </div>
+
+            <div class="flow-arrow"><div class="flow-line"></div><span class="material-icons flow-arrow-head">arrow_forward</span></div>
+
+            <div class="flow-node flow-node--task">
+              <div class="flow-icon"><span class="material-icons">article</span></div>
+              <span class="flow-label">Generated</span>
+            </div>
+
+            <div class="flow-arrow"><div class="flow-line"></div><span class="material-icons flow-arrow-head">arrow_forward</span></div>
+
+            <div class="flow-node flow-node--task">
+              <div class="flow-icon"><span class="material-icons">verified</span></div>
+              <span class="flow-label">Issued</span>
+            </div>
+
+            <div class="flow-arrow"><div class="flow-line"></div><span class="material-icons flow-arrow-head">arrow_forward</span></div>
+
+            <div class="flow-node flow-node--end">
+              <div class="flow-icon"><span class="material-icons">radio_button_checked</span></div>
+              <span class="flow-label">End</span>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()" [disabled]="isLoading">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">{{ isLoading ? 'Submitting...' : 'Submit Request' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+

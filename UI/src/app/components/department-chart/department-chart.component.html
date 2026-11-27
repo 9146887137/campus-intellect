@@ -1,0 +1,57 @@
+<div class="department-chart-card">
+  <div class="department-chart-card__header">
+    <h2 class="department-chart-card__title">
+      Student Distribution by Department
+    </h2>
+  </div>
+  <div class="department-chart-card__content" *ngIf="!loading && chartData.length > 0">
+    <div class="chart-container">
+      <div class="pie-chart">
+        <svg width="300" height="300" viewBox="0 0 120 120">
+          <circle
+            cx="60"
+            cy="60"
+            r="45"
+            fill="none"
+            stroke="#e5e7eb"
+            stroke-width="8"
+          />
+          <circle
+            *ngFor="let data of chartData; let i = index"
+            cx="60"
+            cy="60"
+            r="45"
+            fill="none"
+            [attr.stroke]="data.color"
+            stroke-width="8"
+            [attr.stroke-dasharray]="getCircleDashArray(data.percentage)"
+            [attr.stroke-dashoffset]="getCircleDashOffset(data.percentage, i)"
+            transform="rotate(-90 60 60)"
+            class="chart-segment"
+          />
+        </svg>
+        <div class="chart-center">
+          <span class="chart-center__value">{{ totalStudents | number:'1.0-0' }}</span>
+          <span class="chart-center__label">Students</span>
+        </div>
+      </div>
+    </div>
+    <div class="chart-legend">
+      <div class="legend-item" *ngFor="let data of chartData">
+        <div class="legend-item__color" [style.background-color]="data.color"></div>
+        <div class="legend-item__info">
+          <div class="legend-item__name">{{ data.label }}</div>
+          <div class="legend-item__details">
+            <span class="legend-item__count">{{ data.value | number:'1.0-0' }} students</span>
+            <span class="legend-item__percentage">{{ data.percentage }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="loading" *ngIf="loading">
+    <span class="material-icons spin">refresh</span>
+    <p>Loading department data...</p>
+  </div>
+</div>
+

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Campus-Intellect - Institute Information Updated</title>
+  <style>
+    body { margin:0; padding:0; background:#f4f6f8; font-family: "Helvetica Neue", Arial, sans-serif; }
+    .container { width:100%; max-width:680px; margin:24px auto; background:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 4px 20px rgba(16,24,40,0.08); }
+    .header { background: linear-gradient(90deg,#0ea5a1,#2563eb); color:#fff; padding:18px; display:flex; align-items:center; gap:12px; }
+    .brand-logo { width:48px; height:48px; object-fit:contain; border-radius:6px; background:#fff; padding:4px; }
+    .brand { font-size:20px; font-weight:700; letter-spacing:0.2px; }
+    .hero { padding:28px 28px 18px 28px; text-align:left; }
+    .title { font-size:22px; margin:0 0 8px 0; color:#0f172a; }
+    .subtitle { color:#475569; margin:0 0 18px 0; font-size:14px; line-height:1.5; }
+    .card { background:#f8fafc; border-radius:8px; padding:16px; margin:16px 0; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; }
+    .col { flex:1 1 240px; min-width:200px; }
+    .label { font-size:12px; color:#64748b; margin-bottom:6px; display:block; }
+    .value { font-size:16px; color:#0f172a; font-weight:600; }
+    .small { font-size:12px; color:#64748b; }
+    @media (max-width:480px){ .header{ padding:14px } .hero{ padding:18px } .title{ font-size:18px } .brand{ font-size:18px } }
+  </style>
+</head>
+<body>
+  <div class="container" role="article" aria-label="Campus-Intellect Institute Update Confirmation">
+    <!-- Header -->
+    <div class="header">
+      <img class="brand-logo" src="{{logoUrl}}" alt="Campus-Intellect logo" />
+      <div>
+        <div class="brand">Campus-Intellect</div>
+        <div style="font-size:12px; opacity:0.9; margin-top:2px;">Educational Management Platform</div>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero">
+      <h1 class="title">Institute Information Updated</h1>
+      <p class="subtitle">
+        The details for your institute <strong>Campus-Intellect</strong> have been successfully updated in our system. Below is the updated information we have recorded — please review and confirm that it is correct.
+      </p>
+
+      <!-- Institute details card -->
+      <div class="card" role="table" aria-label="Updated institute details">
+        <div class="row">
+          <div class="col">
+            <span class="label">Institute Name</span>
+            <div class="value">{{instituteName}}</div>
+          </div>
+          <div class="col">
+            <span class="label">Institute Code</span>
+            <div class="value">{{instituteCode}}</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="row">
+          <div class="col">
+            <span class="label">Address</span>
+            <div class="small">{{addressLine1}}<br/>{{city}}, {{state}} - {{pincode}}</div>
+          </div>
+          <div class="col">
+            <span class="label">Primary Contact</span>
+            <div class="value">{{contactPerson}}</div>
+            <div class="small">{{contactEmail}} • {{contactPhone}}</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="row">
+          <div class="col">
+            <span class="label">Last Updated On</span>
+            <div class="value">{{updatedDate}}</div>
+          </div>
+          <div class="col">
+            <span class="label">Portal Login</span>
+            <div><a class="small" href="{{dashboardLink}}">{{dashboardLink}}</a></div>
+          </div>
+        </div>
+
+        <p class="small" style="margin-top:12px;">
+          If any of the above details are incorrect, please update them again via your institute portal.
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

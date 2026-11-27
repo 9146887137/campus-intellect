@@ -1,0 +1,100 @@
+<div class="student-progress-list">
+  <div class="list-content">
+  <div class="loading-spinner" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading student progress...</p>
+  </div>
+
+  <div class="students-table-container" *ngIf="!isLoading">
+    <div class="filters-bar">
+      <div class="stats-badge">
+        <span class="material-icons">{{ isStudentView ? 'person' : 'people' }}</span>
+        <span>{{ getFilteredStudents().length }} {{ isStudentView ? 'record' : 'students' }}</span>
+      </div>
+      <div class="filters-right" *ngIf="!isStudentView">
+        <div class="filter-group">
+          <label>Filter by Stage:</label>
+          <select [(ngModel)]="filterStage" (ngModelChange)="onFilterChange()" class="form-select">
+            <option *ngFor="let stage of stages" [value]="stage.value">{{ stage.label }}</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Sort by:</label>
+          <select [(ngModel)]="sortBy" (ngModelChange)="onSortChange()" class="form-select">
+            <option value="days">Days Since Registration</option>
+            <option value="progress">Progress Percentage</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <table class="progress-table">
+      <thead>
+        <tr>
+          <th>Student Code</th>
+          <th>Student Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Current Stage</th>
+          <th>Progress</th>
+          <th>Days Since Registration</th>
+          <th>Department</th>
+          <th>Class</th>
+          <th *ngIf="!isStudentView">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let student of getFilteredStudents(); let i = index; trackBy: trackByStudentId">
+          <td>{{ student.studentCode || 'N/A' }}</td>
+          <td>{{ student.studentName || 'N/A' }}</td>
+          <td>{{ student.email || 'N/A' }}</td>
+          <td>{{ student.phoneNumber || 'N/A' }}</td>
+          <td>
+            <span class="stage-badge" [ngClass]="getStageBadgeClass(student.currentStage)">
+              {{ getStageLabel(student.currentStage) }}
+            </span>
+          </td>
+          <td>
+            <div class="progress-bar-container">
+              <div class="progress-bar" 
+                   [style.width.%]="student.progressPercentage || 0"
+                   [style.background]="getProgressColor(student.progressPercentage || 0)">
+              </div>
+              <span class="progress-text">{{ (student.progressPercentage || 0) | number:'1.0-0' }}%</span>
+            </div>
+          </td>
+          <td>{{ student.daysSinceRegistration || 0 }} days</td>
+          <td>{{ student.departmentName || 'N/A' }}</td>
+          <td>{{ student.className || 'N/A' }}</td>
+          <td *ngIf="!isStudentView">
+            <div class="action-buttons">
+              <button class="btn-menu" (click)="toggleActionMenu(i, $event)" title="Actions">
+                <span class="material-icons">more_vert</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="empty-state" *ngIf="getFilteredStudents().length === 0">
+      <span class="material-icons">inbox</span>
+      <p>No students found</p>
+    </div>
+  </div>
+
+  <!-- Fixed dropdown - renders outside table to avoid clipping -->
+  <div class="action-menu-overlay" *ngIf="showActionMenu !== null && menuPosition && getFilteredStudents()[showActionMenu] as student"
+       [style.top.px]="menuPosition.top"
+       [style.left.px]="menuPosition.left"
+       (click)="$event.stopPropagation()">
+    <button type="button" class="action-item" (click)="resumeEnrollment(student.studentId); closeActionMenu()">
+      <span class="material-icons">edit</span>
+      <span>Update</span>
+    </button>
+    <div class="action-menu-divider"></div>
+    <button type="button" class="action-item action-item-danger" (click)="cancelEnrollment(student)">
+      <span class="material-icons">cancel</span>
+      <span>Cancel</span>
+    </button>
+  </div>
+  </div>
+</div>

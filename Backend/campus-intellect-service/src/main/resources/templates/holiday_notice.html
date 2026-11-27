@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Campus-Intellect - Holiday Notice</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #f5f7fa;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 720px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(90deg, #0ea5a1, #2563eb);
+      color: #ffffff;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 6px;
+    }
+    .brand {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .tagline {
+      font-size: 13px;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+    .hero {
+      padding: 36px 40px 28px;
+    }
+    .title {
+      font-size: 24px;
+      color: #0f172a;
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+    .subtitle {
+      color: #475569;
+      font-size: 15px;
+      line-height: 1.7;
+      margin: 0 0 22px;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 22px 26px;
+      margin: 20px 0;
+    }
+    .label {
+      font-size: 13px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+    .value {
+      font-size: 17px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 14px;
+    }
+    .small {
+      font-size: 13px;
+      color: #64748b;
+      line-height: 1.6;
+    }
+    .divider {
+      border-top: 1px solid #e2e8f0;
+      margin: 18px 0;
+    }
+    a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .footer {
+      background-color: #f1f5f9;
+      padding: 20px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .footer a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <img class="brand-logo" src="{{logoUrl}}" alt="Campus-Intellect Logo" onerror="this.style.display='none'">
+      <div>
+        <div class="brand">Campus-Intellect</div>
+        <div class="tagline">Educational Management Platform</div>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="hero">
+      <h1 class="title">Holiday Notice Announced</h1>
+      <p class="subtitle">
+        <strong>{{instituteName}}</strong> has officially announced a holiday period.  
+        Please take note of the schedule below and plan your activities accordingly.
+      </p>
+
+      <div class="card">
+        <div>
+          <div class="label">Holiday Period</div>
+          <div class="value">{{validFrom}} to {{validTill}}</div>
+        </div>
+        <div>
+          <div class="label">Notice Title</div>
+          <div class="value">{{title}}</div>
+        </div>
+        <div>
+          <div class="label">Description</div>
+          <div class="small">{{description}}</div>
+        </div>
+      </div>
+
+      <p class="small">
+        For more details, please refer to the attached notice document or contact the administrative office.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      © {{instituteName}} | Powered by <a href="#">Campus-Intellect</a>
+    </div>
+  </div>
+</body>
+</html>

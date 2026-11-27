@@ -1,0 +1,385 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Header (hidden when embedded in panel - panel header has close) -->
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">menu_book</span>
+        </div>
+        <div>
+          <h2>{{ isEditMode ? 'Manage Department' : 'Create Department' }}</h2>
+          <p class="modal-header__subtitle">{{ isEditMode ? 'Manage department details, teachers, and classes' : 'Add a new department to your institution' }}</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs-container">
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'details'"
+        (click)="onTabChange('details')">
+        <span class="material-icons">info</span>
+        <span>Details</span>
+      </button>
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'teachers'"
+        (click)="onTabChange('teachers')">
+        <span class="material-icons">people</span>
+        <span>Teachers</span>
+        <span class="badge" *ngIf="getTeacherCount() > 0">{{ getTeacherCount() }}</span>
+      </button>
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'classes'"
+        (click)="onTabChange('classes')">
+        <span class="material-icons">class</span>
+        <span>Classes</span>
+        <span class="badge" *ngIf="classes.length > 0">{{ classes.length }}</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Details Tab -->
+      <div class="tab-content" *ngIf="activeTab === 'details'">
+        <form (ngSubmit)="onSubmit()" #departmentForm="ngForm">
+          <div class="form-group">
+            <label for="name" class="form-label">
+              <span class="label-icon">
+                <span class="material-icons">text_fields</span>
+              </span>
+              Department Name<span class="required-badge">*</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              [(ngModel)]="formData.name"
+              required
+              class="form-control"
+              placeholder="e.g., Computer Science"
+              [disabled]="isEditMode">
+          </div>
+
+          <div class="form-group">
+            <label for="departmentCode" class="form-label">
+              <span class="label-icon">
+                <span class="material-icons">description</span>
+              </span>
+              Department Code<span class="required-badge">*</span>
+            </label>
+            <div class="input-with-button">
+              <input
+                type="text"
+                id="departmentCode"
+                name="departmentCode"
+                [(ngModel)]="formData.departmentCode"
+                required
+                class="form-control"
+                placeholder="e.g., CS"
+                [disabled]="isEditMode">
+              <button
+                type="button"
+                class="btn-generate-code"
+                (click)="generateDepartmentCode()"
+                [disabled]="isEditMode || isGeneratingCode || !formData.name"
+                title="Generate department code from name">
+                <span class="material-icons" *ngIf="!isGeneratingCode">autorenew</span>
+                <span class="spinner-small" *ngIf="isGeneratingCode"></span>
+                <span>Generate</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="description" class="form-label">
+                <span class="label-icon">
+                  <span class="material-icons">description</span>
+                </span>
+                Description
+              </label>
+              <button
+                type="button"
+                class="btn-generate-content"
+                (click)="generateDescription()"
+                [disabled]="isGeneratingDescription || !formData.name?.trim()"
+                title="Generate description from department name">
+                <span class="material-icons" *ngIf="!isGeneratingDescription">auto_awesome</span>
+                <span class="spinner-small" *ngIf="isGeneratingDescription"></span>
+                <span *ngIf="!isGeneratingDescription">Generate</span>
+              </button>
+            </div>
+            <textarea
+              id="description"
+              name="description"
+              [(ngModel)]="formData.description"
+              class="form-control form-textarea"
+              placeholder="Enter department description"
+              rows="4"></textarea>
+          </div>
+
+          <div class="form-actions" *ngIf="!isEditMode">
+            <button type="button" class="btn btn-cancel" (click)="close()">
+              Close
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+              <span *ngIf="!isLoading">Create Department</span>
+              <span *ngIf="isLoading" class="spinner"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Teachers Tab -->
+      <div class="tab-content" *ngIf="activeTab === 'teachers'">
+        <div class="section-header">
+          <h3>Assign Teachers to Department</h3>
+          <p class="section-subtitle">Select teachers and assign one as Head of Department (HOD)</p>
+        </div>
+
+        <button 
+          type="button"
+          class="btn-add-teacher"
+          (click)="openAddTeacherModal()">
+          <span class="material-icons">add</span>
+          <span>Add Teacher</span>
+        </button>
+
+        <div class="teachers-list" *ngIf="!isLoadingTeachers; else loadingTeachers">
+          <div 
+            class="teacher-card" 
+            *ngFor="let teacher of getDisplayTeachers()"
+            [class.selected]="isTeacherSelected(teacher.id)"
+            [class.hod]="isHOD(teacher.id)">
+            <div class="teacher-card__left">
+              <div class="teacher-avatar" [style.background]="getAvatarColor(teacher)">
+                <span>{{ getInitials(teacher.firstName + ' ' + teacher.lastName) }}</span>
+              </div>
+            </div>
+            <div class="teacher-card__middle">
+              <h4>{{ teacher.firstName }} {{ teacher.lastName }}</h4>
+              <p class="teacher-email">
+                <span class="material-icons">email</span>
+                {{ teacher.email }}
+              </p>
+              <p class="teacher-department">
+                <span class="material-icons">school</span>
+                {{ teacher.departmentName || 'No Department' }}
+              </p>
+            </div>
+            <div class="teacher-card__right">
+              <button 
+                type="button"
+                class="btn-selected"
+                [class.active]="isTeacherSelected(teacher.id)"
+                (click)="toggleTeacherSelection(teacher.id)">
+                <span class="material-icons">{{ isTeacherSelected(teacher.id) ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                <span>{{ isTeacherSelected(teacher.id) ? 'Selected' : 'Select' }}</span>
+              </button>
+              <button 
+                type="button"
+                class="btn-hod"
+                [class.active]="isHOD(teacher.id)"
+                (click)="setHOD(teacher.id)"
+                [disabled]="!isTeacherSelected(teacher.id)">
+                <span class="material-icons">{{ isHOD(teacher.id) ? 'star' : 'star_outline' }}</span>
+                <span>{{ isHOD(teacher.id) ? 'HOD' : 'Set HOD' }}</span>
+              </button>
+              <button 
+                type="button"
+                class="btn-delete-teacher"
+                (click)="removeTeacher(teacher.id)"
+                title="Remove teacher">
+                <span class="material-icons">delete</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="empty-state" *ngIf="getDisplayTeachers().length === 0">
+            <span class="material-icons">people_outline</span>
+            <p>No teachers available. Please add teachers to the institution first.</p>
+          </div>
+        </div>
+
+        <ng-template #loadingTeachers>
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading teachers...</p>
+          </div>
+        </ng-template>
+
+        <div class="form-actions" *ngIf="departmentId">
+          <button 
+            type="button" 
+            class="btn btn-secondary"
+            (click)="goToClassesTab()"
+            *ngIf="!isEditMode && selectedTeacherIds.length === 0">
+            Skip & Continue to Classes
+          </button>
+          <button 
+            type="button" 
+            class="btn btn-primary"
+            (click)="assignTeachers()"
+            [disabled]="isLoading || selectedTeacherIds.length === 0">
+            <span *ngIf="!isLoading">{{ isEditMode ? 'Update Teachers' : 'Assign Teachers & Continue' }}</span>
+            <span *ngIf="isLoading" class="spinner"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Classes Tab -->
+      <div class="tab-content" *ngIf="activeTab === 'classes'">
+        <div class="section-header">
+          <h3>Manage Classes</h3>
+          <p class="section-subtitle">Add and manage classes for this department</p>
+        </div>
+
+        <!-- Add New Class Form -->
+        <div class="add-class-form">
+          <h4>
+            <span class="material-icons">add_circle</span>
+            Add New Class
+          </h4>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">
+                <span class="material-icons">bookmark</span>
+                Class Name<span class="required-badge">*</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="newClass.className"
+                class="form-control"
+                placeholder="e.g., 1st Year, 2nd Year">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span class="material-icons">calendar_today</span>
+                Academic Year<span class="required-badge">*</span>
+              </label>
+              <input
+                type="number"
+                [(ngModel)]="newClass.academicYear"
+                class="form-control"
+                min="2020"
+                max="2030">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span class="material-icons">arrow_forward</span>
+                Section<span class="required-badge">*</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="newClass.section"
+                class="form-control"
+                placeholder="e.g., A, B, C">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span class="material-icons">category</span>
+                Class Type<span class="required-badge">*</span>
+              </label>
+              <select [(ngModel)]="newClass.classType" class="form-control">
+                <option value="PRIMARY">Primary</option>
+                <option value="SECONDARY">Secondary</option>
+                <option value="HIGHER_SECONDARY">Higher Secondary</option>
+                <option value="UNDERGRADUATE">Undergraduate</option>
+                <option value="POSTGRADUATE">Postgraduate</option>
+                <option value="DIPLOMA">Diploma</option>
+                <option value="CERTIFICATE">Certificate</option>
+                <option value="PHD">PhD</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span class="material-icons">people</span>
+                Class Teacher
+              </label>
+              <select [(ngModel)]="newClass.classTeacherId" class="form-control">
+                <option [value]="null">Select class teacher (optional)</option>
+                <option *ngFor="let teacher of getAvailableClassTeachers()" [value]="teacher.id">
+                  {{ teacher.firstName }} {{ teacher.lastName }}
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span class="material-icons">group</span>
+                Max Students
+              </label>
+              <input
+                type="number"
+                [(ngModel)]="newClass.maxStudents"
+                class="form-control"
+                min="1"
+                max="200">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              <span class="material-icons">description</span>
+              Description
+            </label>
+            <textarea
+              [(ngModel)]="newClass.description"
+              class="form-control form-textarea"
+              rows="3"
+              placeholder="Class description"></textarea>
+          </div>
+
+          <button 
+            type="button"
+            class="btn btn-primary"
+            (click)="addClass()"
+            [disabled]="isAddingClass || !newClass.className || !newClass.section">
+            <span class="spinner" *ngIf="isAddingClass"></span>
+            <span *ngIf="!isAddingClass">Add Class</span>
+          </button>
+        </div>
+
+        <!-- Classes List -->
+        <div class="classes-list" *ngIf="classes.length > 0">
+          <h4 class="classes-list-title">Existing Classes ({{ classes.length }})</h4>
+          <div class="class-card" *ngFor="let classItem of classes">
+            <div class="class-card__content">
+              <div class="class-info">
+                <h5>{{ classItem.className }} - Section {{ classItem.section }}</h5>
+                <div class="class-details-grid">
+                  <span>Year: {{ classItem.academicYear }}</span>
+                  <span>Type: {{ formatClassType(classItem.classType) }}</span>
+                  <span *ngIf="classItem.classTeacherName">Teacher: {{ classItem.classTeacherName }}</span>
+                  <span>Max: {{ classItem.maxStudents || 50 }} students</span>
+                </div>
+                <p class="class-description" *ngIf="classItem.description">{{ classItem.description }}</p>
+              </div>
+              <button 
+                type="button"
+                class="btn-delete-class"
+                (click)="deleteClass(classItem.id)"
+                title="Delete class">
+                <span class="material-icons">delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="classes.length === 0 && departmentId">
+          <span class="material-icons">class</span>
+          <p>No classes added yet. Add your first class above.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

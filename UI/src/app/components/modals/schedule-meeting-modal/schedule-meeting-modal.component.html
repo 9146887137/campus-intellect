@@ -1,0 +1,171 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">event</span>
+        </div>
+        <div>
+          <h2>Schedule Meeting</h2>
+          <p class="modal-header__subtitle">Create a new meeting schedule</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form (ngSubmit)="onSubmit()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="classId">Class <span class="required">*</span></label>
+            <select id="classId" name="classId" [(ngModel)]="formData.classId" (change)="onClassChange()" class="form-control" required>
+              <option [ngValue]="null">Select class</option>
+              <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.className }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subjectId">Subject <span class="required">*</span></label>
+            <select id="subjectId" name="subjectId" [(ngModel)]="formData.subjectId" (change)="onSubjectChange()" class="form-control" required>
+              <option [ngValue]="null">Select subject</option>
+              <option *ngFor="let s of subjects" [ngValue]="s.id">{{ s.subjectName }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group weekly-mode-toggle">
+          <label>
+            <input type="checkbox" name="weeklyMode" [(ngModel)]="formData.weeklyMode">
+            Create full week lecture plan
+          </label>
+        </div>
+
+        <div class="weekly-plan-box" *ngIf="formData.weeklyMode">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="weekStartDate">Week Start (Monday)</label>
+              <input type="date" id="weekStartDate" name="weekStartDate" [(ngModel)]="formData.weekStartDate" class="form-control">
+            </div>
+            <div class="form-group">
+              <label>
+                <input type="checkbox" name="applyToAllClassesInDepartment" [(ngModel)]="formData.applyToAllClassesInDepartment">
+                Apply to all classes in selected department
+              </label>
+            </div>
+          </div>
+          <div class="weekday-selector">
+            <span class="weekday-label">Weekdays:</span>
+            <button
+              type="button"
+              class="weekday-chip"
+              *ngFor="let wd of weekdayOptions"
+              [class.selected]="isWeekdaySelected(wd.value)"
+              (click)="toggleWeekday(wd.value)">
+              {{ wd.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="teacherId">Assign Teacher <span class="required">*</span></label>
+            <select id="teacherId" name="teacherId" [(ngModel)]="formData.teacherId" class="form-control" required>
+              <option [ngValue]="null">Select teacher</option>
+              <option *ngFor="let t of teachers" [ngValue]="t.id">
+                {{ t.firstName }} {{ t.lastName }}{{ t.specialization ? ' - ' + t.specialization : '' }}
+              </option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="location">Location <span class="required">*</span></label>
+            <input type="text" id="location" name="location" [(ngModel)]="formData.location" required class="form-control" placeholder="Classroom / Lab / Hall">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="title">Lecture/Work Title <span class="required">*</span></label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            [(ngModel)]="formData.title"
+            required
+            class="form-control"
+            placeholder="Enter lecture title">
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" [(ngModel)]="formData.description" rows="3" class="form-control" placeholder="Lecture objective / notes"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date">Start Date <span class="required">*</span></label>
+            <input
+              type="date"
+              id="date"
+              name="date"
+              [(ngModel)]="formData.date"
+              required
+              class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="startTime">Start Time <span class="required">*</span></label>
+            <input
+              type="time"
+              id="startTime"
+              name="startTime"
+              [(ngModel)]="formData.startTime"
+              required
+              class="form-control">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="endTime">End Time <span class="required">*</span></label>
+            <input
+              type="time"
+              id="endTime"
+              name="endTime"
+              [(ngModel)]="formData.endTime"
+              required
+              class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="expectedAttendees">Expected Attendees</label>
+            <input
+              type="number"
+              id="expectedAttendees"
+              name="expectedAttendees"
+              [(ngModel)]="formData.expectedAttendees"
+              class="form-control"
+              placeholder="Enter expected count">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="plan-header">
+            <label for="subtasksText">Subtasks / Teaching Points</label>
+            <button type="button" class="btn btn-ai-generate" (click)="generateLecturePlan()" [disabled]="isGeneratingPlan">
+              {{ isGeneratingPlan ? 'Generating...' : 'Generate with AI' }}
+            </button>
+          </div>
+          <textarea id="subtasksText" name="subtasksText" [(ngModel)]="formData.subtasksText" rows="6" class="form-control" placeholder="- Subtask 1&#10;- Subtask 2&#10;Checkpoint: ..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Saving...' : (formData.weeklyMode ? 'Assign Week Lectures' : 'Assign Lecture') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+

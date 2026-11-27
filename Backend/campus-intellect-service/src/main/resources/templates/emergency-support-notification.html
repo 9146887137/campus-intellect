@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Campus Intellect - Emergency Support Alert</title>
+  <style>
+    body { margin:0; padding:0; background:#f4f6f8; font-family: "Helvetica Neue", Arial, sans-serif; }
+    .container { width:100%; max-width:680px; margin:24px auto; background:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 4px 20px rgba(16,24,40,0.08); }
+    .header { background: linear-gradient(90deg,#dc2626,#ea580c); color:#fff; padding:18px; display:flex; align-items:center; gap:12px; }
+    .brand-logo { width:48px; height:48px; object-fit:contain; border-radius:6px; background:#fff; padding:4px; }
+    .brand { font-size:20px; font-weight:700; letter-spacing:0.2px; }
+    .hero { padding:28px 28px 18px 28px; text-align:left; }
+    .title { font-size:22px; margin:0 0 8px 0; color:#991b1b; }
+    .subtitle { color:#475569; margin:0 0 18px 0; font-size:14px; line-height:1.5; }
+    .card { background:#fef2f2; border-radius:8px; padding:16px; margin:16px 0; border-left:4px solid #dc2626; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; }
+    .col { flex:1 1 240px; min-width:200px; }
+    .label { font-size:12px; color:#64748b; margin-bottom:6px; display:block; }
+    .value { font-size:16px; color:#0f172a; font-weight:600; }
+    .value.critical { font-size:18px; color:#dc2626; font-weight:700; }
+    .cta { display:inline-block; background:#dc2626; color:#fff; text-decoration:none; padding:10px 20px; border-radius:8px; margin-top:12px; font-weight:600; }
+    .cta-secondary { display:inline-block; background:#0ea5a1; color:#fff; text-decoration:none; padding:10px 20px; border-radius:8px; margin-top:12px; margin-left:8px; font-weight:600; }
+    .footer { font-size:12px; color:#94a3b8; padding:16px 28px; border-top:1px solid #eef2f7; }
+    @media (max-width:480px){ .header{ padding:14px } .hero{ padding:18px } .title{ font-size:18px } .brand{ font-size:18px } }
+  </style>
+</head>
+<body>
+  <div class="container" role="article" aria-label="Emergency Support Alert">
+    <div class="header">
+      <img class="brand-logo" src="{{logoUrl}}" alt="Campus Intellect logo" />
+      <div>
+        <div class="brand">Campus Intellect</div>
+        <div style="font-size:12px; opacity:0.9; margin-top:2px;">Emergency Support Alert</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1 class="title">Urgent: Emergency Support Request</h1>
+      <p class="subtitle">
+        Dear <strong>{{recipientName}}</strong>, a student in your department has raised an emergency support request requiring immediate attention. As {{recipientRole}}, you have been notified.
+      </p>
+
+      <div class="card" role="table" aria-label="Request details">
+        <div class="row">
+          <div class="col">
+            <span class="label">Student Name</span>
+            <div class="value">{{studentName}}</div>
+          </div>
+          <div class="col">
+            <span class="label">Student ID</span>
+            <div class="value">{{studentId}}</div>
+          </div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="row">
+          <div class="col">
+            <span class="label">Department</span>
+            <div class="value">{{departmentName}}</div>
+          </div>
+          <div class="col">
+            <span class="label">Class</span>
+            <div class="value">{{className}}</div>
+          </div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="row">
+          <div class="col">
+            <span class="label">Emergency Type</span>
+            <div class="value">{{emergencyType}}</div>
+          </div>
+          <div class="col">
+            <span class="label">Priority</span>
+            <div class="value critical">{{priority}}</div>
+          </div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="row">
+          <div class="col" style="flex:1 1 100%;">
+            <span class="label">Title</span>
+            <div class="value">{{title}}</div>
+          </div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="row">
+          <div class="col" style="flex:1 1 100%;">
+            <span class="label">Description</span>
+            <div class="value">{{description}}</div>
+          </div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="row">
+          <div class="col" style="flex:1 1 100%;">
+            <span class="label">Location</span>
+            <div class="value">{{locationAddress}}</div>
+          </div>
+        </div>
+        <p style="margin-top:12px; font-size:14px; color:#475569;">
+          Please take immediate action and contact the student or relevant authorities as needed.
+        </p>
+      </div>
+
+      <a href="{{mapLink}}" class="cta">View Location on Map</a>
+      <a href="{{dashboardLink}}" class="cta-secondary">Open Dashboard</a>
+
+      <p style="margin-top:16px; font-size:12px; color:#64748b;">
+        Institution: {{institutionName}} | Powered by Campus Intellect
+      </p>
+    </div>
+
+    <div class="footer">
+      © {{institutionName}} | Powered by <a href="{{dashboardLink}}" style="color:#0ea5a1;text-decoration:none;">Campus Intellect</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<div class="document-request-list">
+  <div class="page-header">
+    <div class="header-top-row">
+      <div class="header-content">
+        <h1 class="page-title">My Document Requests</h1>
+        <span class="items-badge">{{ items.length }} requests</span>
+      </div>
+      <div class="tabs">
+        <button type="button" class="btn-add" (click)="openRequestModal()">
+          <span class="material-icons">request_quote</span>
+          Request Document
+        </button>
+      </div>
+    </div>
+    <p class="page-subtitle">Request LC, Bonafide, or other institute documents. Track the status of your requests here.</p>
+  </div>
+
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+  <div class="cards-grid" *ngIf="!loading">
+    <div class="doc-card" *ngFor="let item of items">
+      <div class="card-header">
+        <div class="card-title-row">
+          <div class="doc-type-icon">
+            <span class="material-icons">description</span>
+          </div>
+          <div class="card-title-block">
+            <h3 class="card-title">{{ getDocumentTypeLabel(item.documentType) }}</h3>
+            <span class="doc-number-inline" *ngIf="item.documentNumber">{{ item.documentNumber }}</span>
+          </div>
+        </div>
+        <span class="badge" [ngClass]="getStatusClass(item.status)">{{ item.status?.replace('_', ' ') }}</span>
+      </div>
+      <div class="card-body">
+        <div class="meta-row">
+          <span class="material-icons meta-icon">tag</span>
+          <span class="doc-ref" title="{{ item.uniqueId }}">{{ item.uniqueId | slice:0:18 }}…</span>
+        </div>
+        <div class="meta-row" *ngIf="item.remarks">
+          <span class="material-icons meta-icon">notes</span>
+          <span class="doc-remarks">{{ item.remarks }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="material-icons meta-icon">calendar_today</span>
+          <span class="doc-date">{{ formatDate(item.createdTime) }}</span>
+        </div>
+      </div>
+      <div class="card-footer" *ngIf="canDownload(item)">
+        <button type="button" class="btn-download" (click)="downloadDocument(item)">
+          Download
+        </button>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="items.length === 0 && !loading">
+      <span class="material-icons">description</span>
+      <p>No document requests yet</p>
+      <button type="button" class="btn-add-inline" (click)="openRequestModal()">
+        <span class="material-icons">request_quote</span>
+        Request Document
+      </button>
+    </div>
+  </div>
+</div>

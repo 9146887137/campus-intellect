@@ -1,0 +1,332 @@
+<div class="departments-list" (click)="onContainerClick($event)">
+  <!-- Search Bar -->
+  <div class="search-section">
+    <div class="search-wrapper">
+      <span class="material-icons search-icon">search</span>
+      <input type="text" class="search-input" placeholder="Search departments by name, code, HOD..."
+        [(ngModel)]="searchTerm" (input)="onSearch()" />
+    </div>
+    <button class="btn-create" *ngIf="!isStudent" (click)="createDepartment()">
+      <span class="material-icons">add</span>
+      <span>Add</span>
+    </button>
+    <button class="list-close-btn" (click)="close(); $event.stopPropagation()" type="button" title="Close">
+      <span class="material-icons">close</span>
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading departments...</p>
+  </div>
+
+  <!-- Departments Grid -->
+  <div class="departments-grid" *ngIf="!loading" (click)="$event.stopPropagation()">
+    <div class="department-card" *ngFor="let department of filteredDepartments; let i = index"
+      (click)="viewDepartmentDetails(department)">
+
+      <!-- Card Header -->
+      <div class="card-header" [style.background]="getDepartmentHeaderColor(i)">
+        <div class="header-content">
+          <div class="header-badge">
+            <span class="material-icons">business</span>
+            <span class="badge-text">Department</span>
+          </div>
+          <div class="header-title-section">
+            <h3 class="card-title">{{ department.name }}</h3>
+            <p class="card-subtitle">{{ department.name }}</p>
+          </div>
+        </div>
+        <div class="header-menu" *ngIf="!isStudent" (click)="$event.stopPropagation()">
+          <button class="btn-menu" (click)="toggleActionMenu(department.id, $event)" title="Actions">
+            <span class="material-icons">more_vert</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Body -->
+      <div class="card-body">
+        <div class="department-info">
+          <div class="info-item">
+            <span class="material-icons">badge</span>
+            <span># Code: {{ department.departmentCode }}</span>
+          </div>
+          <div class="info-item">
+            <span class="material-icons">person</span>
+            <span>HOD: {{ getHodName(department) }}</span>
+          </div>
+        </div>
+
+        <div class="stats-section">
+          <div class="stat-item">
+            <span class="stat-label">TEACHERS</span>
+            <span class="stat-value">{{ department.teacherCount || 0 }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">CLASSES</span>
+            <span class="stat-value">{{ department.classCount || 0 }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">STUDENTS</span>
+            <span class="stat-value">{{ department.studentCount || 0 }}</span>
+          </div>
+        </div>
+
+        <!-- Teachers preview - round avatars like student groups, max 5 + overflow -->
+        <div class="participants-section" *ngIf="department.teachers && department.teachers.length > 0">
+          <div class="participants-label">TEACHERS ({{ department.teacherCount || 0 }})</div>
+          <div class="participants-avatars">
+            <div class="participant-avatar" *ngFor="let teacher of department.teachers.slice(0, 5)"
+              [title]="teacher.firstName + ' ' + teacher.lastName">
+              <span>{{ getInitials(teacher.firstName + ' ' + teacher.lastName) }}</span>
+            </div>
+            <div class="more-participants" *ngIf="(department.teachers || []).length > 5">
+              +{{ (department.teachers || []).length - 5 }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="filteredDepartments.length === 0 && !loading">
+      <span class="material-icons">business</span>
+      <p>No departments found</p>
+      <button class="btn-create-inline" (click)="createDepartment()">
+        Create your first department
+      </button>
+    </div>
+  </div>
+
+  <!-- Fixed dropdown overlay - renders outside cards to avoid clipping -->
+  <div class="action-menu-overlay" *ngIf="showActionMenu !== null && menuPosition && getSelectedDepartment() as department"
+       [style.top.px]="menuPosition.top"
+       [style.left.px]="menuPosition.left"
+       (click)="$event.stopPropagation()">
+    <button type="button" class="action-item" (click)="openDepartmentAcademics(department); closeActionMenu()">
+      <span class="material-icons">menu_book</span>
+      <span>Manage subjects</span>
+    </button>
+    <button type="button" class="action-item" (click)="editDepartment(department); closeActionMenu()">
+      <span class="material-icons">edit</span>
+      <span>Edit</span>
+    </button>
+    <button type="button" class="action-item action-item-danger" (click)="deleteDepartment(department)" [disabled]="isDeleting">
+      <span class="material-icons">delete</span>
+      <span>{{ isDeleting ? 'Deleting...' : 'Delete' }}</span>
+    </button>
+  </div>
+
+  <!-- Department Details Modal - matches Create Event popup style -->
+  <div class="dept-modal-overlay" *ngIf="showDetails && selectedDepartment" (click)="closeDetails()">
+    <div class="dept-modal-content" (click)="$event.stopPropagation()">
+      <div class="dept-modal-header">
+        <div class="dept-modal-header__left">
+          <div class="dept-modal-header__icon">
+            <span class="material-icons">business</span>
+          </div>
+          <div>
+            <h2>{{ selectedDepartment.name }}</h2>
+            <p class="dept-modal-header__subtitle">{{ selectedDepartment.departmentCode }}</p>
+          </div>
+        </div>
+        <button class="dept-modal-close" (click)="closeDetails()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+      <div class="dept-modal-body">
+        <!-- HOD + Teachers (consolidated) -->
+        <div class="dept-section">
+          <h3 class="dept-section-title">
+            <span class="material-icons">group</span>
+            Team
+          </h3>
+          <div class="team-list" *ngIf="selectedDepartment.teachers && selectedDepartment.teachers.length > 0">
+            <div class="team-row" *ngFor="let teacher of selectedDepartment.teachers">
+              <div class="team-avatar">{{ getInitials(teacher.firstName + ' ' + teacher.lastName) }}</div>
+              <div class="team-info">
+                <span class="team-name">{{ teacher.firstName }} {{ teacher.lastName }}</span>
+                <span class="team-badge" *ngIf="selectedDepartment.hod && selectedDepartment.hod.id === teacher.id">HOD</span>
+                <span class="team-email">{{ teacher.email }}</span>
+                <span class="team-classes" *ngIf="getClassesForTeacher(selectedDepartment, teacher).length > 0">
+                  {{ getTeacherClassesDisplay(selectedDepartment, teacher) }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="dept-empty" *ngIf="!selectedDepartment.teachers || selectedDepartment.teachers.length === 0">
+            No teachers assigned
+          </div>
+        </div>
+
+        <!-- Classes -->
+        <div class="dept-section">
+          <h3 class="dept-section-title">
+            <span class="material-icons">menu_book</span>
+            Classes ({{ selectedDepartment.classCount || 0 }})
+          </h3>
+          <div class="class-rows" *ngIf="selectedDepartment.classes && selectedDepartment.classes.length > 0">
+            <div class="class-row" *ngFor="let cls of selectedDepartment.classes">
+              <div class="class-row-name">{{ cls.className }}{{ cls.section ? ' - ' + cls.section : '' }}</div>
+              <div class="class-row-meta">
+                <span *ngIf="cls.academicYear">Yr {{ cls.academicYear }}</span>
+                <span *ngIf="cls.classType">{{ formatClassType(cls.classType) }}</span>
+                <span *ngIf="cls.maxStudents">Cap {{ cls.maxStudents }}</span>
+                <span class="class-row-teacher">{{ getClassTeacherName(cls, selectedDepartment) }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="dept-empty" *ngIf="!selectedDepartment.classes || selectedDepartment.classes.length === 0">
+            No classes
+          </div>
+        </div>
+
+        <!-- Department Hierarchy - Workflow Visualization (pan/zoom editor) -->
+        <div class="dept-section workflow-section">
+          <h3 class="dept-section-title workflow-title">
+            <span class="material-icons">account_tree</span>
+            Department Hierarchy
+            <span class="workflow-hint">Drag to pan · Scroll to zoom</span>
+            <span class="workflow-zoom-controls">
+              <button type="button" class="workflow-zoom-btn" (click)="workflowZoomOut()" title="Zoom out" [disabled]="workflowZoom <= 0.5">
+                <span class="material-icons">remove</span>
+              </button>
+              <span class="workflow-zoom-value">{{ (workflowZoom * 100) | number:'1.0-0' }}%</span>
+              <button type="button" class="workflow-zoom-btn" (click)="workflowZoomIn()" title="Zoom in" [disabled]="workflowZoom >= 2">
+                <span class="material-icons">add</span>
+              </button>
+            </span>
+          </h3>
+          <div class="workflow-editor-wrapper" #workflowEditor
+               (mousedown)="onWorkflowMouseDown($event)"
+               (mousemove)="onWorkflowMouseMove($event)"
+               (mouseup)="onWorkflowMouseUp($event)"
+               (mouseleave)="onWorkflowMouseUp($event)"
+               [class.panning]="workflowIsPanning"
+               [style.cursor]="workflowIsPanning ? 'grabbing' : 'grab'">
+            <div class="workflow-canvas"
+                 [style.transform]="'translate(' + workflowPanX + 'px, ' + workflowPanY + 'px) scale(' + workflowZoom + ')'"
+                 [style.transformOrigin]="'0 0'">
+              <div class="workflow-container">
+            <!-- Level 1: HOD (collapsible) -->
+            <div class="workflow-level workflow-level-hod">
+              <div class="workflow-node workflow-node-hod workflow-node-collapsible" (click)="toggleHod()">
+                <span class="workflow-expand-icon">
+                  <span class="material-icons">{{ hierarchyExpanded.hod ? 'expand_more' : 'chevron_right' }}</span>
+                </span>
+                <div class="workflow-node-icon">
+                  <span class="material-icons">person</span>
+                </div>
+                <div class="workflow-node-content">
+                  <span class="workflow-node-badge">HOD</span>
+                  <span class="workflow-node-label">{{ getHodName(selectedDepartment) }}</span>
+                </div>
+              </div>
+              <div class="workflow-connector workflow-connector-v" *ngIf="hierarchyExpanded.hod && selectedDepartment.teachers && selectedDepartment.teachers.length > 0"></div>
+            </div>
+
+            <!-- Level 2: Teachers (each collapsible) -->
+            <div class="workflow-level workflow-level-teachers" *ngIf="hierarchyExpanded.hod && selectedDepartment.teachers && selectedDepartment.teachers.length > 0">
+              <div class="workflow-branch" *ngFor="let teacher of selectedDepartment.teachers; let i = index">
+                <div class="workflow-connector workflow-connector-h" *ngIf="i > 0"></div>
+                <div class="workflow-teacher-block">
+                  <div class="workflow-node workflow-node-teacher workflow-node-collapsible" [class.workflow-node-teacher-hod]="selectedDepartment.hod && selectedDepartment.hod.id === teacher.id" (click)="toggleTeacher(teacher.id)">
+                    <span class="workflow-expand-icon" *ngIf="getClassesForTeacher(selectedDepartment, teacher).length > 0">
+                      <span class="material-icons">{{ isTeacherExpanded(teacher.id) ? 'expand_more' : 'chevron_right' }}</span>
+                    </span>
+                    <span class="workflow-expand-placeholder" *ngIf="getClassesForTeacher(selectedDepartment, teacher).length === 0"></span>
+                    <div class="workflow-node-icon workflow-node-icon-teacher">
+                      <span>{{ getInitials(teacher.firstName + ' ' + teacher.lastName) }}</span>
+                    </div>
+                    <div class="workflow-node-content">
+                      <span class="workflow-node-badge workflow-node-badge-teacher">Teacher</span>
+                      <span class="workflow-node-label">{{ teacher.firstName }} {{ teacher.lastName }}</span>
+                      <span class="workflow-node-label hod-indicator" *ngIf="selectedDepartment.hod && selectedDepartment.hod.id === teacher.id">(HOD)</span>
+                    </div>
+                  </div>
+
+                  <!-- Level 3: Classes (each collapsible) -->
+                  <div class="workflow-level workflow-level-classes" *ngIf="isTeacherExpanded(teacher.id) && getClassesForTeacher(selectedDepartment, teacher).length > 0">
+                    <div class="workflow-connector workflow-connector-v-sm"></div>
+                    <div class="workflow-class-block" *ngFor="let cls of getClassesForTeacher(selectedDepartment, teacher)">
+                      <div class="workflow-node workflow-node-class workflow-node-collapsible" (click)="toggleClass(cls.id)">
+                        <span class="workflow-expand-icon" *ngIf="getStudentsForClass(selectedDepartment, cls.id).length > 0">
+                          <span class="material-icons">{{ isClassExpanded(cls.id) ? 'expand_more' : 'chevron_right' }}</span>
+                        </span>
+                        <span class="workflow-expand-placeholder" *ngIf="getStudentsForClass(selectedDepartment, cls.id).length === 0"></span>
+                        <span class="material-icons workflow-node-icon-class">menu_book</span>
+                        <div class="workflow-node-content">
+                          <span class="workflow-node-badge workflow-node-badge-class">Class</span>
+                          <span class="workflow-node-label">{{ cls.className }}{{ cls.section ? ' - ' + cls.section : '' }}</span>
+                          <span class="workflow-node-meta" *ngIf="cls.academicYear || cls.maxStudents">Yr {{ cls.academicYear }} · Cap {{ cls.maxStudents }}</span>
+                        </div>
+                      </div>
+
+                      <!-- Level 4: Students -->
+                      <div class="workflow-level workflow-level-students" *ngIf="isClassExpanded(cls.id) && getStudentsForClass(selectedDepartment, cls.id).length > 0">
+                        <div class="workflow-connector workflow-connector-v-sm"></div>
+                        <div class="workflow-students-row">
+                          <div class="workflow-node workflow-node-student" *ngFor="let student of getStudentsForClass(selectedDepartment, cls.id) | slice:0:8">
+                            <span class="material-icons workflow-node-icon-student">person</span>
+                            <span class="workflow-node-label">{{ student.firstName }} {{ student.lastName }}</span>
+                          </div>
+                          <div class="workflow-node workflow-node-more" *ngIf="getStudentsForClass(selectedDepartment, cls.id).length > 8">
+                            +{{ getStudentsForClass(selectedDepartment, cls.id).length - 8 }} more
+                          </div>
+                        </div>
+                      </div>
+                      <div class="workflow-empty" *ngIf="isClassExpanded(cls.id) && getStudentsForClass(selectedDepartment, cls.id).length === 0">
+                        <span class="material-icons">group</span>
+                        <span>0 students</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Teacher with no class assignment -->
+                  <div class="workflow-empty workflow-empty-teacher" *ngIf="isTeacherExpanded(teacher.id) && getClassesForTeacher(selectedDepartment, teacher).length === 0">
+                    <span class="material-icons">class</span>
+                    <span>No class assigned</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unassigned classes -->
+              <div class="workflow-unassigned" *ngIf="getUnassignedClasses(selectedDepartment).length > 0">
+                <div class="workflow-connector workflow-connector-h"></div>
+                <div class="workflow-node workflow-node-unassigned">
+                  <span class="material-icons">warning</span>
+                  <span class="workflow-node-badge">Unassigned ({{ getUnassignedClasses(selectedDepartment).length }})</span>
+                  <div class="workflow-class-inline" *ngFor="let cls of getUnassignedClasses(selectedDepartment)">
+                    {{ cls.className }}{{ cls.section ? ' - ' + cls.section : '' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dept-academics-cta" *ngIf="!isStudent">
+          <button type="button" class="btn-dept-academics" (click)="openDepartmentAcademics(selectedDepartment!); closeDetails()">
+            <span class="material-icons">menu_book</span>
+            Manage subjects &amp; classes
+          </button>
+        </div>
+
+        <!-- Stats footer -->
+        <div class="dept-footer">
+          <span class="dept-stat">
+            <span class="material-icons">school</span>
+            {{ selectedDepartment.teacherCount || 0 }} teachers
+          </span>
+          <span class="dept-stat">
+            <span class="material-icons">groups</span>
+            {{ selectedDepartment.studentCount || 0 }} students
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

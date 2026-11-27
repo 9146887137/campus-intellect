@@ -1,0 +1,281 @@
+:host {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  
+  // Ensure all child components are visible and fill space
+  ::ng-deep {
+    app-students-list,
+    app-teachers-list,
+    app-groups-list,
+    app-departments-list,
+    app-meeting-events-calendar,
+    app-tasks-list,
+    app-admission-dashboard,
+    app-accounting-dashboard,
+    app-document-verification-dashboard,
+    app-student-progress-list,
+    app-attendance-dashboard,
+    app-chat {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+  }
+}
+
+.chat-full-view {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  app-chat {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+// Shared header height for aligned split view (chat + panel headers same level)
+$split-header-height: 60px;
+
+.chat-split-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  &__chat {
+    flex: 0 0 380px;
+    min-width: 320px;
+    max-width: 45%;
+    border-right: 1px solid #e5e7eb;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    // Align chat header with panel header - same height and border
+    ::ng-deep .chat-panel__header {
+      min-height: $split-header-height;
+      height: $split-header-height;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+  }
+
+  &__panel {
+    flex: 1;
+    min-width: 0;
+    background: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.chat-panel-component {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  &__header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: $split-header-height;
+    height: $split-header-height;
+    padding: 0 24px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  &__title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #111827;
+    letter-spacing: -0.01em;
+  }
+
+  &__close {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+
+    &:hover {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .material-icons {
+      font-size: 22px;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+
+    > * {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      overflow: auto !important;
+    }
+  }
+
+  ::ng-deep {
+    // Fix list/dashboard alignment when inside chat panel - same layout as forms
+    .list-container,
+    .list-content,
+    .departments-list,
+    .admission-dashboard,
+    .accounting-dashboard,
+    .document-verification-dashboard,
+    .groups-grid,
+    .groups-list .list-container,
+    .meeting-events-calendar,
+    .tasks-list {
+      min-height: 100%;
+    }
+    .admission-dashboard .dashboard-header {
+      top: 0 !important;
+    }
+    // Meeting events calendar - fit panel (override viewport height)
+    .meeting-events-calendar {
+      height: 100% !important;
+      min-height: 300px !important;
+    }
+    // Groups list - responsive grid in panel (smaller cards when space limited)
+    .groups-grid {
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+      gap: 12px !important;
+      padding: 16px !important;
+    }
+    .group-card {
+      min-width: 0;
+    }
+    // List components - table and filters fit panel
+    .list-filters {
+      flex-wrap: wrap;
+    }
+    .table-wrapper {
+      overflow-x: auto;
+    }
+    .data-table {
+      min-width: 600px;
+    }
+    .modal-overlay {
+      position: relative !important;
+      display: flex !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+      padding: 0 !important;
+      background: transparent !important;
+      min-height: 100%;
+      width: 100%;
+    }
+    .modal-content,
+    .work-group-modal,
+    .list-modal,
+    .task-table-modal {
+      width: 100% !important;
+      max-width: none !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      flex: 1 !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    .modal-body {
+      flex: 1 !important;
+      overflow-y: auto !important;
+    }
+
+    // Consistent alignment for all form components in chat panel (match modal padding for line alignment)
+    .progress-indicator {
+      padding: 16px 24px !important;
+      flex-shrink: 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .step-content,
+    .tab-content {
+      padding: 24px !important;
+    }
+    .tabs-container {
+      padding: 0 24px !important;
+      flex-shrink: 0;
+    }
+    // Form spacing - compact, reduced gaps
+    .form-grid {
+      gap: 8px 14px !important;
+      margin-bottom: 12px !important;
+    }
+    .form-grid .form-group {
+      gap: 4px !important;
+    }
+    .form-group,
+    .form-section,
+    .form-field {
+      margin-bottom: 20px !important;
+    }
+    .form-group label + .form-control,
+    .form-group label + input,
+    .form-group label + select,
+    .form-group .form-label + .form-control,
+    .form-group .form-label + input,
+    .form-group .form-label + .input-with-icon,
+    .form-group .form-label + .time-input-wrap {
+      margin-top: 0;
+    }
+    .section-subtitle {
+      margin-bottom: 6px !important;
+      padding-bottom: 6px !important;
+    }
+    // Match create-event label styling (font-size, weight)
+    .form-grid .form-group label {
+      font-size: 13px !important;
+      font-weight: 600 !important;
+    }
+    .form-actions {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid #e5e7eb;
+    }
+    // List/dashboard components - consistent header
+    .list-header,
+    .departments-list .list-header,
+    .groups-list .list-header {
+      padding: 16px 24px !important;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+    }
+  }
+}

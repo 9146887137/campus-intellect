@@ -1,0 +1,56 @@
+<div class="settings-page">
+  <div class="page-header">
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Campus Intellect preferences and integrated platforms</p>
+  </div>
+
+  <section class="settings-section">
+    <h2 class="section-title">
+      <span class="material-icons">hub</span>
+      Multi-Agent AI Platform
+    </h2>
+    <p class="section-desc">
+      Manage agents, tools, APIs, and AI chat on the MAIP console (separate Angular app).
+      REST :8090 · WebSocket :8091 · UI :5173
+    </p>
+
+    <div class="settings-cards">
+      <div class="settings-card" (click)="openPlatform()">
+        <div class="settings-card__header">
+          <span class="material-icons card-icon card-icon--platform">smart_toy</span>
+          <h3>AI Platform</h3>
+        </div>
+        <p>Open the AI chat console — run agents, stream responses, and test prompts.</p>
+        <code class="url-hint">{{ platformUrl }}</code>
+        <button type="button" class="btn btn--primary" (click)="openPlatform(); $event.stopPropagation()">
+          Open Platform
+          <span class="material-icons">open_in_new</span>
+        </button>
+      </div>
+
+      <div class="settings-card" *ngIf="canManageAiConfig" (click)="openConfig()">
+        <div class="settings-card__header">
+          <span class="material-icons card-icon card-icon--config">tune</span>
+          <h3>AI Config</h3>
+        </div>
+        <p>Configure modules, agents, tools, API registry, and entity mappings.</p>
+        <code class="url-hint">{{ configUrl }}</code>
+        <button type="button" class="btn btn--outline" (click)="openConfig(); $event.stopPropagation()">
+          Open Config
+          <span class="material-icons">open_in_new</span>
+        </button>
+      </div>
+
+      <div class="settings-card settings-card--muted" *ngIf="!canManageAiConfig">
+        <p class="muted-note">
+          <span class="material-icons">info</span>
+          AI configuration is for institute administrators. Use <strong>AI Platform</strong> for chat.
+        </p>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      Base URL: <code>{{ maipUiUrl }}</code> — start MAIP UI with <code>npm start</code> in <code>multiagent-ai/ui</code>
+    </p>
+  </section>
+</div>

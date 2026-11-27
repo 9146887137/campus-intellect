@@ -1,0 +1,635 @@
+<div class="accounting-dashboard">
+  <div class="loading-spinner" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+  <!-- Student View: My Fees Dashboard with tab system -->
+  <div class="dashboard-content student-fees-dashboard" *ngIf="!isLoading && isStudent">
+    <div class="student-dashboard-header">
+      <div class="header-left">
+        <h2>My Fees</h2>
+        <p class="student-dashboard-subtitle">View fee status, pay dues, and download receipts</p>
+      </div>
+      <div class="student-fee-tabs">
+        <button type="button" class="fee-tab" [class.active]="studentFeeTab === 'overview'" (click)="studentFeeTab = 'overview'">
+          <span class="material-icons">dashboard</span>
+          Overview
+        </button>
+        <button type="button" class="fee-tab" [class.active]="studentFeeTab === 'pending'" (click)="studentFeeTab = 'pending'">
+          <span class="material-icons">pending_actions</span>
+          Pending
+          <span class="tab-badge" *ngIf="payableFeesCount > 0">{{ payableFeesCount }}</span>
+        </button>
+        <button type="button" class="fee-tab" [class.active]="studentFeeTab === 'transactions'" (click)="studentFeeTab = 'transactions'">
+          <span class="material-icons">receipt_long</span>
+          Transactions
+          <span class="tab-badge" *ngIf="myTransactions.length > 0">{{ myTransactions.length }}</span>
+        </button>
+        <button type="button" class="fee-tab" [class.active]="studentFeeTab === 'all-fees'" (click)="studentFeeTab = 'all-fees'">
+          <span class="material-icons">list_alt</span>
+          All Fees
+        </button>
+      </div>
+    </div>
+
+    <!-- Overview tab -->
+    <div class="student-tab-panel" *ngIf="studentFeeTab === 'overview'">
+      <div class="student-summary-cards">
+        <div class="student-summary-card total">
+          <div class="card-icon"><span class="material-icons">account_balance_wallet</span></div>
+          <div class="card-content">
+            <h4>Total</h4>
+            <p class="count">{{ formatCurrency(studentFeeSummary.totalAmount) }}</p>
+          </div>
+        </div>
+        <div class="student-summary-card paid">
+          <div class="card-icon"><span class="material-icons">check_circle</span></div>
+          <div class="card-content">
+            <h4>Paid</h4>
+            <p class="count">{{ formatCurrency(studentFeeSummary.paidAmount) }}</p>
+          </div>
+        </div>
+        <div class="student-summary-card due">
+          <div class="card-icon"><span class="material-icons">event_note</span></div>
+          <div class="card-content">
+            <h4>Due</h4>
+            <p class="count">{{ formatCurrency(studentFeeSummary.pendingAmount) }}</p>
+          </div>
+        </div>
+        <div class="student-summary-card pending">
+          <div class="card-icon"><span class="material-icons">pending</span></div>
+          <div class="card-content">
+            <h4>Pending</h4>
+            <p class="count">{{ payableFeesCount }} fee(s)</p>
+          </div>
+        </div>
+        <div class="student-summary-card overdue">
+          <div class="card-icon"><span class="material-icons">warning</span></div>
+          <div class="card-content">
+            <h4>Overdue</h4>
+            <p class="count">{{ formatCurrency(studentFeeSummary.overdueAmount) }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="student-charts-row">
+        <div class="student-chart-card" *ngIf="feeStatusChartData.labels?.length">
+          <h3 class="chart-title">Fee Status</h3>
+          <div class="chart-container chart-pie">
+            <canvas baseChart [data]="feeStatusChartData" [type]="feeStatusChartType" [options]="feeStatusChartOptions"></canvas>
+          </div>
+        </div>
+        <div class="student-chart-card">
+          <h3 class="chart-title">Monthly Payments</h3>
+          <div class="chart-container chart-bar">
+            <canvas baseChart [data]="monthlyPaymentChartData" [type]="monthlyPaymentChartType" [options]="monthlyPaymentChartOptions"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending tab -->
+    <div class="student-tab-panel" *ngIf="studentFeeTab === 'pending'">
+      <div class="student-section">
+        <h3 class="section-title">
+          <span class="material-icons">pending_actions</span>
+          Pending Fees
+          <span class="section-count" *ngIf="payableFeesCount > 0">({{ payableFeesCount }})</span>
+        </h3>
+        <div class="pending-fees-grid" *ngIf="payableFees.length > 0">
+          <div class="pending-fee-item" *ngFor="let f of payableFees">
+            <div class="pending-fee-main">
+              <span class="fee-name">{{ f.feeName }}</span>
+              <span class="fee-type-badge">{{ f.feeType }}</span>
+            </div>
+            <div class="pending-fee-right">
+              <span class="fee-due">{{ formatCurrency(f.dueAmount) }} due</span>
+              <span class="fee-date" *ngIf="f.dueDate">{{ f.dueDate | date:'dd MMM yyyy' }}</span>
+              <button type="button" class="btn-pay-now" (click)="openPaymentModal(f)" title="Pay this fee">
+                Pay Now
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="student-empty-state" *ngIf="payableFees.length === 0">
+          <span class="material-icons">check_circle</span>
+          <p>No pending fees</p>
+          <p class="empty-hint">All fees are paid. New fees created by your institution will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transactions tab -->
+    <div class="student-tab-panel" *ngIf="studentFeeTab === 'transactions'">
+      <div class="student-section">
+        <h3 class="section-title">
+          <span class="material-icons">receipt_long</span>
+          Transactions
+        </h3>
+        <div class="transactions-table-wrap">
+          <table class="student-transactions-table">
+            <thead>
+              <tr>
+                <th class="col-date">Date</th>
+                <th class="col-fee">Fee</th>
+                <th class="col-fee-type">Fee Type</th>
+                <th class="col-amount">Amount</th>
+                <th class="col-mode">Mode</th>
+                <th class="col-ref">Receipt / Ref</th>
+                <th class="col-download">
+                  <span class="download-header-label">
+                    <span class="material-icons">download</span>
+                    <span>Download</span>
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of myTransactions">
+                <td>{{ t.paymentDate | date:'dd MMM yyyy' }}</td>
+                <td><span class="fee-name-cell">{{ t.feeName }}</span></td>
+                <td class="col-fee-type"><span class="fee-type-badge-cell">{{ t.feeType }}</span></td>
+                <td class="amount-cell col-amount">{{ formatCurrency(t.paidAmount) }}</td>
+                <td class="col-mode"><span class="mode-badge">{{ t.paymentMode || 'N/A' }}</span></td>
+                <td class="col-ref"><span class="ref-id" [title]="(t.receiptNumber || t.transactionId || '')">{{ t.receiptNumber || t.transactionId || '—' }}</span></td>
+                <td class="td-download col-download">
+                  <button type="button" class="btn-download-receipt" (click)="downloadReceipt(t)" title="Download receipt">
+                    <span class="material-icons">download</span>
+                    <span class="btn-label">Receipt</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="transactions-empty" *ngIf="myTransactions.length === 0">
+            <span class="material-icons">inbox</span>
+            <p>No transactions yet</p>
+            <p class="transactions-empty-hint">Payment receipts can be downloaded from the Download column once you have transactions.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Fees tab -->
+    <div class="student-tab-panel" *ngIf="studentFeeTab === 'all-fees'">
+      <div class="student-section">
+        <h3 class="section-title">
+          <span class="material-icons">list_alt</span>
+          Fee Structure
+        </h3>
+        <div class="year-fees-grid" *ngIf="feesByYear.length > 0">
+          <div class="year-card" *ngFor="let y of feesByYear">
+            <div class="year-card__header">
+              <span class="year-badge">Academic Year {{ y.year }}</span>
+              <span class="year-total">{{ formatCurrency(y.total) }}</span>
+            </div>
+            <div class="year-card__body">
+              <div class="fee-row" *ngFor="let f of y.fees">
+                <div class="fee-row__info">
+                  <span class="fee-name">{{ f.feeName }}</span>
+                  <span class="fee-type-badge">{{ f.feeType }}</span>
+                </div>
+                <div class="fee-row__amounts">
+                  <span class="amt" [class.paid]="f.paymentStatus === 'PAID'">{{ formatCurrency(f.paidAmount || 0) }}</span>
+                  <span class="amt due" *ngIf="(f.dueAmount || 0) > 0">due {{ formatCurrency(f.dueAmount) }}</span>
+                </div>
+                <span class="fee-status-badge" [class.paid]="f.paymentStatus === 'PAID'" [class.pending]="f.paymentStatus === 'PENDING'" [class.partial]="f.paymentStatus === 'PARTIAL'">
+                  {{ f.paymentStatus }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="student-empty-state" *ngIf="myFees.length === 0">
+          <span class="material-icons">account_balance_wallet</span>
+          <p>No fee records found.</p>
+          <p class="empty-hint">Fees are created by your institution (department &amp; class wise). They will appear here once assigned.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin / HOD / Accounting View -->
+  <div class="dashboard-content" *ngIf="!isLoading && !isStudent">
+    <div class="dashboard-header admin-fees-header">
+      <div class="header-spacer"></div>
+      <div class="header-actions">
+        <button type="button" class="btn-create-fee btn-action-small" (click)="openCreateFee()">
+          <span class="material-icons">receipt_long</span>
+          Create Fee
+        </button>
+        <button type="button" class="btn-create-payment btn-action-small" (click)="openCreatePayment()">
+          <span class="material-icons">payments</span>
+          Record Payment
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+      <div class="summary-card">
+        <div class="card-icon total"><span class="material-icons">account_balance_wallet</span></div>
+        <div class="card-content">
+          <h4>Total Fees</h4>
+          <p class="count">{{ formatCurrency(dashboard?.totalFeesAmount || 0) }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon collected"><span class="material-icons">check_circle</span></div>
+        <div class="card-content">
+          <h4>Collected</h4>
+          <p class="count">{{ formatCurrency(dashboard?.collectedFeesAmount || 0) }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon pending"><span class="material-icons">pending</span></div>
+        <div class="card-content">
+          <h4>Pending Fees</h4>
+          <p class="count">{{ formatCurrency(dashboard?.pendingFeesAmount || 0) }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon partial"><span class="material-icons">hourglass_empty</span></div>
+        <div class="card-content">
+          <h4>Partial</h4>
+          <p class="count">{{ formatCurrency(dashboard?.partialFeesAmount || 0) }}</p>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon overdue"><span class="material-icons">warning</span></div>
+        <div class="card-content">
+          <h4>Overdue</h4>
+          <p class="count">{{ formatCurrency(dashboard?.totalOverdueAmount || 0) }}</p>
+          <p class="sub-count">{{ dashboard?.overdueCount || 0 }} records</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Payment Mode Distribution</h3>
+        <div class="chart-container">
+          <canvas baseChart [data]="paymentModeChartData" [type]="paymentModeChartType" [options]="paymentModeChartOptions"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Fee Type Breakdown</h3>
+        <div class="chart-container">
+          <canvas baseChart [data]="feeTypeChartData" [type]="feeTypeChartType" [options]="feeTypeChartOptions"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collection Trends -->
+    <div class="chart-card full-width">
+      <h3>Monthly Collection Trends</h3>
+      <div class="chart-container">
+        <canvas baseChart [data]="trendChartData" [type]="trendChartType" [options]="trendChartOptions"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="transactions-card">
+      <div class="card-header">
+        <h3>
+          <span class="material-icons">receipt</span>
+          Recent Transactions
+        </h3>
+      </div>
+      <div class="table-container">
+        <table class="transactions-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Fee Type</th>
+              <th>Amount</th>
+              <th>Paid</th>
+              <th>Payment Mode</th>
+              <th>Status</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let transaction of dashboard?.recentTransactions || []">
+              <td>{{ transaction.paymentDate | date:'short' }}</td>
+              <td>
+                <div class="student-info">
+                  <strong>{{ transaction.studentName }}</strong>
+                  <span class="student-code">{{ transaction.studentCode }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="fee-type-badge">{{ transaction.feeType }}</span>
+                <div class="fee-name">{{ transaction.feeName }}</div>
+              </td>
+              <td class="amount">{{ formatCurrency(transaction.amount) }}</td>
+              <td class="amount paid">{{ formatCurrency(transaction.paidAmount) }}</td>
+              <td><span class="payment-mode">{{ transaction.paymentMode || 'N/A' }}</span></td>
+              <td>
+                <span class="status-badge" [class.paid]="transaction.paymentStatus === 'PAID'"
+                      [class.pending]="transaction.paymentStatus === 'PENDING'"
+                      [class.partial]="transaction.paymentStatus === 'PARTIAL'">
+                  {{ transaction.paymentStatus }}
+                </span>
+              </td>
+              <td>{{ transaction.receiptNumber || 'N/A' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty-state" *ngIf="!dashboard?.recentTransactions || dashboard?.recentTransactions?.length === 0">
+          <span class="material-icons">inbox</span>
+          <p>No recent transactions</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overdue Fees -->
+    <div class="overdue-card" *ngIf="(dashboard?.overdueFees?.length ?? 0) > 0">
+      <div class="card-header overdue-header">
+        <h3>
+          <span class="material-icons">warning</span>
+          Overdue Fees
+        </h3>
+        <span class="overdue-badge">{{ dashboard?.overdueCount || 0 }}</span>
+      </div>
+      <div class="table-container">
+        <table class="overdue-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Fee Type</th>
+              <th>Due Amount</th>
+              <th>Due Date</th>
+              <th>Days Overdue</th>
+              <th>Department</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let fee of dashboard?.overdueFees || []">
+              <td>
+                <div class="student-info">
+                  <strong>{{ fee.studentName }}</strong>
+                  <span class="student-code">{{ fee.studentCode }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="fee-type-badge">{{ fee.feeType }}</span>
+                <div class="fee-name">{{ fee.feeName }}</div>
+              </td>
+              <td class="amount overdue">{{ formatCurrency(fee.dueAmount) }}</td>
+              <td>{{ fee.dueDate | date:'shortDate' }}</td>
+              <td>
+                <span class="days-overdue" [class.critical]="fee.daysOverdue > 30"
+                      [class.warning]="fee.daysOverdue > 15 && fee.daysOverdue <= 30">
+                  {{ fee.daysOverdue }} days
+                </span>
+              </td>
+              <td>{{ fee.departmentName || 'N/A' }}</td>
+              <td>
+                <button class="btn-action btn-notify"
+                        [title]="notifyingStudentId === fee.studentId ? 'Sending...' : 'Send email reminder to student'"
+                        (click)="notifyStudent(fee)"
+                        [disabled]="notifyingStudentId === fee.studentId">
+                  <span class="material-icons" *ngIf="notifyingStudentId !== fee.studentId">mail</span>
+                  <span class="material-icons spinning" *ngIf="notifyingStudentId === fee.studentId">hourglass_empty</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Department Fees Statistics -->
+    <div class="department-fees-card" *ngIf="dashboard?.departmentFeesStats && (dashboard?.departmentFeesStats?.length ?? 0) > 0">
+      <h3>Department-wise Fees Statistics</h3>
+      <div class="department-grid">
+        <div class="department-item" *ngFor="let dept of dashboard?.departmentFeesStats || []; trackBy: trackByDeptId">
+          <div class="dept-header">
+            <h4>{{ dept.departmentName || 'Unknown Department' }}</h4>
+            <span class="collection-badge">{{ (dept.collectionPercentage || 0) | number:'1.1-1' }}%</span>
+          </div>
+          <div class="dept-stats">
+            <div class="dept-stat">
+              <span class="label">Total Fees:</span>
+              <span class="value">{{ formatCurrency(dept.totalFees || 0) }}</span>
+            </div>
+            <div class="dept-stat">
+              <span class="label">Collected:</span>
+              <span class="value success">{{ formatCurrency(dept.collectedFees || 0) }}</span>
+            </div>
+            <div class="dept-stat">
+              <span class="label">Pending:</span>
+              <span class="value warning">{{ formatCurrency(dept.pendingFees || 0) }}</span>
+            </div>
+            <div class="dept-stat">
+              <span class="label">Students:</span>
+              <span class="value">{{ dept.studentCount || 0 }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     UPI Payment Gateway Modal (Razorpay)
+════════════════════════════════════════════════════════════════ -->
+<div class="payment-modal-overlay" *ngIf="paymentModalOpen" (click)="closePaymentModal()">
+  <div class="payment-modal" (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="pay-modal-header">
+      <div class="pay-modal-header__left">
+        <div class="pay-modal-icon">
+          <span class="material-icons">payments</span>
+        </div>
+        <div>
+          <h2>Pay Fee</h2>
+          <p>Secure payment via Razorpay</p>
+        </div>
+      </div>
+      <button class="pay-modal-close" (click)="closePaymentModal()" [disabled]="paymentProcessing">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <!-- Fee Summary -->
+    <div class="pay-fee-summary" *ngIf="selectedFeeForPayment">
+      <div class="pay-fee-row">
+        <span class="pay-fee-label">Fee</span>
+        <span class="pay-fee-value">{{ selectedFeeForPayment.feeName }}</span>
+      </div>
+      <div class="pay-fee-row">
+        <span class="pay-fee-label">Type</span>
+        <span class="pay-fee-value">{{ selectedFeeForPayment.feeType }}</span>
+      </div>
+      <div class="pay-fee-row" *ngIf="selectedFeeForPayment.dueDate">
+        <span class="pay-fee-label">Due Date</span>
+        <span class="pay-fee-value">{{ selectedFeeForPayment.dueDate | date:'dd MMM yyyy' }}</span>
+      </div>
+      <div class="pay-fee-row pay-fee-amount-row">
+        <span class="pay-fee-label">Amount Due</span>
+        <span class="pay-fee-amount">{{ formatCurrency(selectedFeeForPayment.dueAmount) }}</span>
+      </div>
+    </div>
+
+    <!-- Payment Form -->
+    <div class="pay-form-section" *ngIf="!paymentProcessing && !paymentSuccess">
+      <div class="pay-form-row">
+        <div class="pay-form-group">
+          <label class="pay-form-label">Amount to Pay <span class="pay-required">*</span></label>
+          <div class="pay-amount-input-wrap">
+            <span class="pay-currency">₹</span>
+            <input type="number" class="pay-form-control" [(ngModel)]="paymentAmount"
+              min="1" [max]="selectedFeeForPayment?.dueAmount || 99999999" step="1"
+              placeholder="0" (input)="onPaymentAmountChange()">
+          </div>
+          <p class="pay-form-hint" *ngIf="isPartialPaymentSelected()">
+            <span class="material-icons" style="font-size:13px;vertical-align:middle;color:#f59e0b">info</span>
+            Partial payment — remaining {{ formatCurrency((selectedFeeForPayment?.dueAmount || 0) - paymentAmount) }} will stay due
+          </p>
+        </div>
+        <div class="pay-form-group">
+          <label class="pay-form-label">Payment Date <span class="pay-required">*</span></label>
+          <input type="date" class="pay-form-control" [(ngModel)]="paymentDate">
+        </div>
+      </div>
+
+      <!-- Next due date — shows only for partial payment -->
+      <div class="pay-form-group" *ngIf="isPartialPaymentSelected()">
+        <label class="pay-form-label">Next Due Date</label>
+        <input type="date" class="pay-form-control" [(ngModel)]="nextDueDate" [min]="getTomorrowDate()">
+        <p class="pay-form-hint">Set when the remaining amount should be paid</p>
+      </div>
+
+      <!-- Payment Mode -->
+      <div class="pay-form-group">
+        <label class="pay-form-label">Payment Mode</label>
+        <div class="pay-mode-tabs">
+          <button type="button" class="pay-mode-tab" [class.active]="paymentMode === 'UPI'" (click)="paymentMode = 'UPI'">
+            <span class="material-icons">account_balance</span> UPI
+          </button>
+          <button type="button" class="pay-mode-tab" [class.active]="paymentMode === 'CASH'" (click)="paymentMode = 'CASH'">
+            <span class="material-icons">payments</span> Cash
+          </button>
+          <button type="button" class="pay-mode-tab" [class.active]="paymentMode === 'CARD'" (click)="paymentMode = 'CARD'">
+            <span class="material-icons">credit_card</span> Card
+          </button>
+          <button type="button" class="pay-mode-tab" [class.active]="paymentMode === 'BANK_TRANSFER'" (click)="paymentMode = 'BANK_TRANSFER'">
+            <span class="material-icons">account_balance_wallet</span> Bank
+          </button>
+        </div>
+      </div>
+
+      <!-- UPI App sub-selector -->
+      <div class="upi-apps-row" *ngIf="paymentMode === 'UPI'">
+
+        <!-- Google Pay -->
+        <button class="upi-app-btn" [class.selected]="selectedUpiApp === 'gpay'" (click)="selectedUpiApp = 'gpay'">
+          <div class="upi-app-icon upi-app-icon--gpay">
+            <!-- G Pay: white left with Google G, blue right with Pay text -->
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+              <!-- Left white half -->
+              <path d="M32 0 A32 32 0 0 0 32 64 Z" fill="white"/>
+              <!-- Right blue half -->
+              <path d="M32 0 A32 32 0 0 1 32 64 Z" fill="#1a73e8"/>
+              <!-- Google G in left half -->
+              <g transform="translate(8,16) scale(0.55)">
+                <path d="M24 9.5c3.54 0 6.71 1.22 9.21 3.23l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" fill="#EA4335"/>
+                <path d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" fill="#4285F4"/>
+                <path d="M10.53 28.59c-.48-1.37-.76-2.84-.76-4.59s.27-3.22.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" fill="#FBBC05"/>
+                <path d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" fill="#34A853"/>
+              </g>
+              <!-- Pay text in right half -->
+              <text x="36" y="37" font-family="Arial" font-weight="700" font-size="11" fill="white">Pay</text>
+            </svg>
+          </div>
+          <span>GPay</span>
+        </button>
+
+        <!-- PhonePe — actual "Pe" Devanagari brand mark -->
+        <button class="upi-app-btn" [class.selected]="selectedUpiApp === 'phonepe'" (click)="selectedUpiApp = 'phonepe'">
+          <div class="upi-app-icon upi-app-icon--phonepe">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="26" height="26">
+              <!-- Top horizontal bar (matra) -->
+              <rect x="14" y="18" width="72" height="11" rx="5.5" fill="white"/>
+              <!-- Left circle (Pe loop) -->
+              <circle cx="38" cy="58" r="20" fill="none" stroke="white" stroke-width="11"/>
+              <!-- Right vertical stem descending below circle -->
+              <rect x="67" y="18" width="11" height="70" rx="5.5" fill="white"/>
+            </svg>
+          </div>
+          <span>PhonePe</span>
+        </button>
+
+        <!-- Paytm -->
+        <button class="upi-app-btn" [class.selected]="selectedUpiApp === 'paytm'" (click)="selectedUpiApp = 'paytm'">
+          <div class="upi-app-icon upi-app-icon--paytm">
+            <svg viewBox="0 0 80 28" xmlns="http://www.w3.org/2000/svg" width="34" height="13">
+              <text x="1" y="21" font-family="Arial" font-weight="900" font-size="20" fill="white">Pay</text>
+              <text x="41" y="21" font-family="Arial" font-weight="900" font-size="20" fill="#00BAF2">tm</text>
+            </svg>
+          </div>
+          <span>Paytm</span>
+        </button>
+
+        <!-- Other UPI -->
+        <button class="upi-app-btn" [class.selected]="selectedUpiApp === 'upi'" (click)="selectedUpiApp = 'upi'">
+          <div class="upi-app-icon upi-app-icon--other">
+            <svg viewBox="0 0 56 22" xmlns="http://www.w3.org/2000/svg" width="30" height="12">
+              <text x="1" y="18" font-family="Arial" font-weight="900" font-size="18" fill="white">UPI</text>
+            </svg>
+          </div>
+          <span>Other</span>
+        </button>
+
+      </div>
+
+      <!-- Transaction ID for non-UPI modes -->
+      <div class="pay-form-row" *ngIf="paymentMode !== 'UPI'">
+        <div class="pay-form-group">
+          <label class="pay-form-label">Transaction / Receipt ID</label>
+          <input type="text" class="pay-form-control" [(ngModel)]="payTransactionId" placeholder="Optional">
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="pay-action-row">
+        <div class="pay-secure-note">
+          <span class="material-icons">lock</span>
+          Secured by Razorpay
+        </div>
+        <button type="button" class="btn-pay-submit"
+          [disabled]="!paymentAmount || paymentAmount <= 0"
+          (click)="submitPayment()">
+          {{ paymentMode === 'UPI' ? 'Pay via UPI' : 'Record Payment' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Processing State -->
+    <div class="pay-processing" *ngIf="paymentProcessing">
+      <div class="pay-spinner"></div>
+      <p>{{ paymentStatusMessage }}</p>
+    </div>
+
+    <!-- Success State -->
+    <div class="pay-success" *ngIf="paymentSuccess">
+      <div class="pay-success-icon">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="68" height="68">
+          <circle cx="32" cy="32" r="32" fill="#10b981"/>
+          <path d="M18 32 L27 42 L46 22" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+      </div>
+      <h3>Payment Successful!</h3>
+      <p>Your fee has been paid and the status has been updated.</p>
+      <button class="btn-pay-done" (click)="closePaymentModal()">Done</button>
+    </div>
+
+  </div>
+</div>

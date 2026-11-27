@@ -1,0 +1,109 @@
+<div class="support-list">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-top-row">
+      <div class="header-content">
+        <h1 class="page-title">Risks, Issues & Support Needed</h1>
+        <span class="items-badge">{{ getFilteredItems().length }} items</span>
+      </div>
+      <!-- Tabs: Add New Support (students only) + tab buttons -->
+      <div class="tabs">
+        <button *ngIf="isStudent" type="button" class="btn-add-support" (click)="openAddModal()">Add New Support</button>
+        <button type="button" class="tab" [class.tab--active]="activeTab === 'RISK'" (click)="setTab('RISK')">
+          Risk ({{ getTabCount('RISK') }})
+        </button>
+        <button type="button" class="tab" [class.tab--active]="activeTab === 'ISSUE'" (click)="setTab('ISSUE')">
+          Issues ({{ getTabCount('ISSUE') }})
+        </button>
+        <button type="button" class="tab" [class.tab--active]="activeTab === 'SUPPORT_NEEDED'" (click)="setTab('SUPPORT_NEEDED')">
+          Support Needed ({{ getTabCount('SUPPORT_NEEDED') }})
+        </button>
+      </div>
+    </div>
+    <p class="page-subtitle">Critical and high-severity items and support requests requiring immediate attention.</p>
+
+    <!-- Action Bar: Search + Filters -->
+    <div class="action-bar">
+      <div class="search-box">
+        <span class="material-icons">search</span>
+        <input type="text" placeholder="Search..." [(ngModel)]="searchTerm" class="search-input" />
+      </div>
+      <select class="filter-select" [(ngModel)]="statusFilter">
+        <option value="">Status</option>
+        <option value="OPEN">Open</option>
+        <option value="IN_PROGRESS">In Progress</option>
+        <option value="RESOLVED">Resolved</option>
+        <option value="CLOSED">Closed</option>
+        <option value="WITHDRAWN">Withdrawn</option>
+      </select>
+      <select class="filter-select" [(ngModel)]="typeFilter">
+        <option value="">Type</option>
+        <option value="MEDICAL">Medical</option>
+        <option value="SAFETY">Safety</option>
+        <option value="TRANSPORT">Transport</option>
+        <option value="OTHER">Other</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+  <!-- Cards Grid -->
+  <div class="cards-grid" *ngIf="!loading">
+    <div class="support-card" *ngFor="let item of getFilteredItems()" (click)="openDetail(item)" role="button" tabindex="0"
+      (keydown.enter)="openDetail(item)" (keydown.space)="openDetail(item)">
+      <div class="card-header">
+        <h3 class="card-title">{{ item.title }}</h3>
+        <div class="card-badges">
+          <span class="badge" [ngClass]="getPriorityClass(item.priority)">{{ item.priority || 'High' }}</span>
+          <span class="badge" [ngClass]="getStatusClass(item.status)">
+            <span class="status-dot"></span>
+            {{ item.status || 'Open' }}
+          </span>
+          <span class="badge badge-type">{{ getEmergencyTypeLabel(item.emergencyType) }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="card-description" *ngIf="item.description">{{ item.description }}</p>
+        <p class="card-comment" *ngIf="item.commentText">{{ item.commentText }}</p>
+        <div class="card-meta">
+          <div class="info-row" *ngIf="item.locationAddress">
+            <span class="material-icons">place</span>
+            <span>{{ item.locationAddress }}</span>
+          </div>
+          <div class="info-row">
+            <span class="material-icons">event</span>
+            <span>Due {{ formatDate(item.dueDate) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="material-icons">person</span>
+            <span>{{ item.studentName }} <span class="meta-id">({{ item.studentIdCode }})</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer" *ngIf="(item.attachmentCount || 0) + (item.commentCount || 0) > 0">
+        <span class="material-icons" *ngIf="(item.attachmentCount || 0) > 0">attach_file</span>
+        <span class="footer-count" *ngIf="(item.attachmentCount || 0) > 0">{{ item.attachmentCount }}</span>
+        <span class="material-icons" *ngIf="(item.commentCount || 0) > 0">comment</span>
+        <span class="footer-count" *ngIf="(item.commentCount || 0) > 0">{{ item.commentCount }}</span>
+      </div>
+      <div class="card-click-hint">
+        <span class="material-icons">arrow_forward</span>
+        <span>Click to view details</span>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="getFilteredItems().length === 0 && !loading">
+      <span class="material-icons">support</span>
+      <p>No {{ activeTab.replace('_', ' ') | lowercase }} found</p>
+    </div>
+  </div>
+
+  <button *ngIf="!hideCloseButton" class="list-close-btn" (click)="close(); $event.stopPropagation()" type="button" title="Close">
+    <span class="material-icons">close</span>
+  </button>
+</div>

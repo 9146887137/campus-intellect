@@ -1,0 +1,227 @@
+<!-- Light click-away layer (no dark bg) -->
+<div class="ed-backdrop" (click)="close()"></div>
+
+<div class="ed-panel">
+
+  <!-- Header -->
+  <div class="ed-panel__header">
+    <div class="ed-panel__header-left">
+      <div class="ed-panel__header-icon">
+        <span class="material-icons">event</span>
+      </div>
+      <div>
+        <p class="ed-panel__header-title">Event Details</p>
+        <p class="ed-panel__header-sub">{{ event ? getCountdownLabel(event.eventDate) : '' }}</p>
+      </div>
+    </div>
+    <span class="ed-panel__close" (click)="close()" role="button" tabindex="0" (keydown.enter)="close()" (keydown.space)="close()" title="Close">
+      <span class="material-icons">close</span>
+    </span>
+  </div>
+
+  <!-- Scrollable body -->
+  <div class="ed-panel__body" *ngIf="event">
+
+    <!-- ── Event summary (title, meta info) ── -->
+    <div class="ed-summary">
+      <h2 class="ed-summary__title" *ngIf="!isEditing()">{{ event.title }}</h2>
+      <input *ngIf="isEditing()" type="text" class="ed-summary__title-input" [(ngModel)]="editForm.title" placeholder="Event title" />
+      <div class="ed-summary__meta">
+        <span class="ed-summary__meta-item">
+          <span class="material-icons">location_on</span>{{ event.location }}
+        </span>
+        <span class="ed-summary__meta-item">
+          <span class="material-icons">calendar_today</span>{{ getDayName(event.eventDate) }}, {{ getMonth(event.eventDate) }} {{ getDay(event.eventDate) }}, {{ getYear(event.eventDate) }}
+        </span>
+        <span class="ed-summary__meta-item">
+          <span class="material-icons">schedule</span>{{ formatTime(event.startTime) }}<span *ngIf="event.endTime"> – {{ formatTime(event.endTime) }}</span>
+        </span>
+      </div>
+      <span class="ed-badge" [ngClass]="getStatusCfg(event.status).cls">
+        {{ getStatusCfg(event.status).label }}
+      </span>
+    </div>
+
+    <!-- ── Editable fields (when in edit mode) ── -->
+    <div class="ed-edit-bar" *ngIf="isEditing()">
+      <div class="ed-edit-bar__row">
+        <input type="date" class="ed-form-input ed-form-input--sm" [(ngModel)]="editForm.eventDate" />
+        <input type="time" class="ed-form-input ed-form-input--sm" [(ngModel)]="editForm.startTime" />
+        <input type="time" class="ed-form-input ed-form-input--sm" [(ngModel)]="editForm.endTime" placeholder="End" />
+        <input type="text" class="ed-form-input" [(ngModel)]="editForm.location" placeholder="Location" />
+        <input type="number" class="ed-form-input ed-form-input--sm" [(ngModel)]="editForm.expectedAttendees" placeholder="Attendees" min="1" />
+      </div>
+    </div>
+
+    <!-- ── Tabs: Agenda, Participants, Comments, Attachments ── -->
+    <div class="ed-tabs">
+      <button type="button" class="ed-tabs__btn" [class.ed-tabs__btn--active]="activeTab === 'agenda'" (click)="activeTab = 'agenda'">
+        Agenda
+      </button>
+      <button type="button" class="ed-tabs__btn" [class.ed-tabs__btn--active]="activeTab === 'participants'" (click)="activeTab = 'participants'">
+        Participants
+      </button>
+      <button type="button" class="ed-tabs__btn" [class.ed-tabs__btn--active]="activeTab === 'comments'" (click)="activeTab = 'comments'">
+        Comments
+      </button>
+      <button type="button" class="ed-tabs__btn" [class.ed-tabs__btn--active]="activeTab === 'attachments'" (click)="activeTab = 'attachments'">
+        Attachments
+      </button>
+    </div>
+
+    <!-- ── Tab content (scrollable) ── -->
+    <div class="ed-tabs-scroll">
+    <div class="ed-tab-content" *ngIf="activeTab === 'agenda'">
+      <div class="ed-agenda" *ngIf="isEditing() || event.description">
+        <div class="ed-agenda__header">
+          <span class="ed-agenda__label">Agenda</span>
+          <button type="button" class="ed-agenda__generate" *ngIf="isEditing()"
+                  (click)="generateAgenda()" [disabled]="isGeneratingAgenda || !editForm.title?.trim()">
+            <span class="material-icons" *ngIf="!isGeneratingAgenda">auto_awesome</span>
+            <span class="ed-spinner" *ngIf="isGeneratingAgenda"></span>
+            {{ isGeneratingAgenda ? 'Generating…' : 'Generate agenda' }}
+          </button>
+        </div>
+        <p class="ed-agenda__text" *ngIf="!isEditing()">{{ event.description }}</p>
+        <textarea *ngIf="isEditing()" class="ed-agenda__textarea" [(ngModel)]="editForm.description" placeholder="Event description / agenda" rows="4"></textarea>
+      </div>
+      <p class="ed-no-agenda" *ngIf="!isEditing() && !event.description">No agenda added.</p>
+    </div>
+
+    <div class="ed-tab-content" *ngIf="activeTab === 'participants'">
+      <div class="ed-participants">
+        <div class="ed-participants__header">
+          <span class="ed-participants__label">Invited groups</span>
+          <div class="ed-groups-dropdown" *ngIf="isEditing() && !isLoadingGroups">
+            <button type="button" class="ed-invite-btn" [class.ed-invite-btn--open]="isGroupDropdownOpen" (click)="toggleGroupDropdown()">
+              <span class="material-icons">person_add</span>
+              Invite attendee
+              <span class="material-icons">expand_more</span>
+            </button>
+            <div class="ed-groups-dropdown__panel" *ngIf="isGroupDropdownOpen">
+              <div class="ed-groups-dropdown__option" *ngFor="let group of teacherGroups"
+                   [class.ed-groups-dropdown__option--selected]="isGroupSelected(group.id)"
+                   (click)="toggleGroup(group.id)">
+                <span class="material-icons">{{ isGroupSelected(group.id) ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                {{ group.groupName }} ({{ group.memberCount }})
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ed-group-list">
+          <span class="ed-group-chip" *ngFor="let g of getInvitedGroupsForDisplay()">
+            {{ g.groupName }}<span class="ed-group-chip__n">{{ g.memberCount }}</span>
+            <button *ngIf="isEditing()" type="button" class="ed-group-chip__remove" (click)="removeGroup(g.id)" title="Remove">
+              <span class="material-icons">close</span>
+            </button>
+          </span>
+        </div>
+        <p class="ed-participants__empty" *ngIf="!getInvitedGroupsForDisplay().length && !isEditing()">No participants added.</p>
+      </div>
+    </div>
+
+    <div class="ed-tab-content" *ngIf="activeTab === 'comments'">
+      <div class="ed-comments-inner">
+        <p class="ed-comments__empty" *ngIf="!comments?.length">No comments yet</p>
+        <div class="ed-comment-list" *ngIf="comments?.length">
+          <div class="ed-comment-item" *ngFor="let c of comments">
+            <div class="ed-comment-item__meta">
+              <span class="ed-comment-item__author">{{ c.authorDisplayName || 'Unknown' }}</span>
+              <span class="ed-comment-item__sep">·</span>
+              <span class="ed-comment-item__time">{{ formatCommentTime(c.createdTime) }}</span>
+              <button
+                *ngIf="!isEventPast()"
+                type="button"
+                class="ed-comment-item__menu-btn"
+                (click)="toggleCommentMenu(c.id); $event.stopPropagation()"
+                [attr.aria-expanded]="openMenuCommentId === c.id"
+                title="More options"
+              >
+                <span class="material-icons">more_vert</span>
+              </button>
+              <div class="ed-comment-menu" *ngIf="openMenuCommentId === c.id && !isEventPast()" (click)="$event.stopPropagation()" [class.ed-comment-menu--above]="isLastComment(c)">
+                <button type="button" class="ed-comment-menu__item" (click)="onAddReply(c); closeCommentMenu()">
+                  <span class="material-icons">reply</span>
+                  Add reply
+                </button>
+                <button type="button" class="ed-comment-menu__item" *ngIf="isCommentCreator(c)" (click)="onEditComment(c); closeCommentMenu()">
+                  <span class="material-icons">edit</span>
+                  Edit
+                </button>
+                <button type="button" class="ed-comment-menu__item ed-comment-menu__item--danger" *ngIf="isCommentCreator(c)" (click)="onDeleteComment(c); closeCommentMenu()">
+                  <span class="material-icons">delete</span>
+                  Delete
+                </button>
+              </div>
+            </div>
+            <p class="ed-comment-item__text" *ngIf="editingCommentId !== c.id">{{ c.commentText }}</p>
+            <div class="ed-comment-item__edit" *ngIf="editingCommentId === c.id">
+              <input
+                type="text"
+                class="ed-comment-item__edit-input"
+                [(ngModel)]="editCommentText"
+                maxlength="200"
+                (keydown.enter)="saveEdit()"
+                (keydown.escape)="cancelEdit()"
+              />
+              <div class="ed-comment-item__edit-actions">
+                <button type="button" class="ed-comment-item__edit-cancel" (click)="cancelEdit()">Cancel</button>
+                <button type="button" class="ed-comment-item__edit-save" (click)="saveEdit()">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ed-comment-input" *ngIf="!isEventPast()">
+          <input
+            #commentInput
+            type="text"
+            class="ed-comment-input__field"
+            [placeholder]="replyToPlaceholder || 'Add a comment'"
+            [(ngModel)]="newComment"
+            (ngModelChange)="onCommentChange($event)"
+            maxlength="200"
+          />
+          <button
+            type="button"
+            class="ed-comment-input__send"
+            (click)="addComment()"
+            [disabled]="saving || !newComment.trim()"
+            title="Send comment"
+          >
+            <span class="material-icons">send</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ed-tab-content" *ngIf="activeTab === 'attachments'">
+      <div class="ed-attachments">
+        <p class="ed-attachments__empty">No attachments added.</p>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── Action buttons ── -->
+    <div class="ed-actions" *ngIf="canShowEditButton() || isEditing()">
+      <button type="button" class="ed-action-btn ed-action-btn--edit" *ngIf="canShowEditButton() && !isEditing()" (click)="enterEditMode()">
+        Edit
+      </button>
+      <ng-container *ngIf="isEditing()">
+        <button type="button" class="ed-action-btn ed-action-btn--discard" (click)="exitEditMode()" [disabled]="savingEvent">
+          Discard
+        </button>
+        <button type="button" class="ed-action-btn ed-action-btn--publish" *ngIf="showPublishButton()" (click)="onPublish()" [disabled]="savingEvent">
+          Publish
+        </button>
+        <button type="button" class="ed-action-btn ed-action-btn--cancel" *ngIf="showCancelButton()" (click)="onCancelEvent()" [disabled]="savingEvent">
+          Cancel
+        </button>
+        <button type="button" class="ed-action-btn ed-action-btn--save" (click)="onSaveChanges()" [disabled]="savingEvent">
+          {{ savingEvent ? 'Saving…' : 'Save' }}
+        </button>
+      </ng-container>
+    </div>
+
+  </div>
+
+</div>

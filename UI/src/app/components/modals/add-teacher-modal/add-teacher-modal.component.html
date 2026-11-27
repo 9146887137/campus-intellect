@@ -1,0 +1,121 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Header (hidden when embedded in panel - panel header has close) -->
+    <div class="modal-header" *ngIf="!hideCloseButton">
+      <div class="modal-header__left">
+        <div class="modal-header__icon">
+          <span class="material-icons">person_add</span>
+        </div>
+        <div>
+          <h2>Add Teacher</h2>
+          <p class="modal-header__subtitle">Add a new teacher to your institution</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="close(); $event.stopPropagation()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form (ngSubmit)="onSubmit()" #teacherForm="ngForm">
+        <div class="form-section" *ngFor="let sectionKey of ['personal', 'contact', 'address', 'professional']">
+          <div class="form-section__header" *ngIf="sections[sectionKey] && sections[sectionKey].length > 0">
+            <div class="section-icon">
+              <span class="material-icons">{{ getSectionIcon(sectionKey) }}</span>
+            </div>
+            <h3 class="section-title">{{ getSectionTitle(sectionKey) }}</h3>
+          </div>
+          
+          <div class="form-grid" *ngIf="sections[sectionKey] && sections[sectionKey].length > 0">
+            <div class="form-group" *ngFor="let field of sections[sectionKey]">
+              <label [for]="field.name" class="form-label">
+                <span class="label-icon">
+                  <span class="material-icons">{{ getFieldIcon(field.name) }}</span>
+                </span>
+                {{ field.label }}
+                <span class="required-badge" *ngIf="field.required">*</span>
+                <span class="optional-badge" *ngIf="!field.required">(Optional)</span>
+              </label>
+              
+              <!-- Text Input -->
+              <input
+                *ngIf="field.type === 'text'"
+                [type]="field.type"
+                [id]="field.name"
+                [name]="field.name"
+                [(ngModel)]="formData[field.name]"
+                [required]="field.required"
+                class="form-control"
+                [placeholder]="'Enter ' + field.label.toLowerCase()"
+                [class.error]="field.required && teacherForm.submitted && !formData[field.name]">
+              
+              <!-- Email Input -->
+              <input
+                *ngIf="field.type === 'email'"
+                [type]="field.type"
+                [id]="field.name"
+                [name]="field.name"
+                [(ngModel)]="formData[field.name]"
+                [required]="field.required"
+                class="form-control"
+                placeholder="Enter email address"
+                [class.error]="field.required && teacherForm.submitted && !formData[field.name]">
+              
+              <!-- Phone Number Input -->
+              <input
+                *ngIf="field.type === 'tel'"
+                [type]="field.type"
+                [id]="field.name"
+                [name]="field.name"
+                [(ngModel)]="formData[field.name]"
+                [required]="field.required"
+                [pattern]="field.pattern"
+                [maxlength]="10"
+                class="form-control"
+                placeholder="Enter 10-digit phone number"
+                [class.error]="field.required && teacherForm.submitted && !formData[field.name]">
+              <small class="field-hint" *ngIf="field.hint">{{ field.hint }}</small>
+              
+              <!-- Date Input -->
+              <input
+                *ngIf="field.type === 'date'"
+                [type]="field.type"
+                [id]="field.name"
+                [name]="field.name"
+                [(ngModel)]="formData[field.name]"
+                [required]="field.required"
+                class="form-control"
+                [max]="getMaxDate()"
+                [class.error]="field.required && teacherForm.submitted && !formData[field.name]">
+              
+              <!-- Regular Select Dropdown -->
+              <select
+                *ngIf="field.type === 'select'"
+                [id]="field.name"
+                [name]="field.name"
+                [(ngModel)]="formData[field.name]"
+                [required]="field.required"
+                class="form-control"
+                [class.error]="field.required && teacherForm.submitted && !formData[field.name]">
+                <option value="">{{ field.required ? 'Select ' + field.label : 'Select ' + field.label + ' (Optional)' }}</option>
+                <option *ngFor="let option of field.options" [value]="option">
+                  {{ option }}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-cancel" (click)="close()">
+            Close
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            <span class="spinner" *ngIf="isLoading"></span>
+            <span *ngIf="!isLoading">Add Teacher</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

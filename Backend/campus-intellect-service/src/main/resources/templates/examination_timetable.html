@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Campus-Intellect | Semester Timetable Notification</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f3f4f6;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: #1e293b;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(90deg, #0ea5a1, #2563eb);
+      color: #ffffff;
+      padding: 26px 36px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .tagline {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    /* Content */
+    .hero {
+      padding: 40px 40px 32px;
+    }
+
+    .title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      color: #475569;
+      font-size: 15px;
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin: 22px 0 30px;
+    }
+
+    .label {
+      font-size: 13px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+
+    .value {
+      font-size: 17px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 16px;
+    }
+
+    .small {
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.7;
+    }
+
+    /* Download Button */
+    .download-btn {
+      display: inline-block;
+      background: linear-gradient(90deg, #2563eb, #0ea5a1);
+      color: #ffffff !important;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      margin-top: 6px;
+    }
+
+    .download-btn:hover {
+      background: linear-gradient(90deg, #1d4ed8, #0d9488);
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Footer */
+    .footer {
+      background-color: #f1f5f9;
+      padding: 22px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .footer a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <img class="brand-logo" src="{{logoUrl}}" alt="Campus-Intellect Logo" onerror="this.style.display='none'">
+      <div>
+        <div class="brand">Campus-Intellect</div>
+        <div class="tagline">Empowering Educational Excellence</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="hero">
+      <h1 class="title">Semester Timetable Released</h1>
+      <p class="subtitle">
+        <strong>{{instituteName}}</strong> is pleased to announce the official release of the timetable 
+        for the upcoming semester. Kindly review the schedule carefully to plan your academic activities efficiently.
+      </p>
+
+      <div class="card">
+        <div>
+          <div class="label">Semester</div>
+          <div class="value">{{semesterName}}</div>
+        </div>
+        <div>
+          <div class="label">Effective Period</div>
+          <div class="value">{{validFrom}} to {{validTill}}</div>
+        </div>
+      </div>
+
+      <p class="small">
+        You can download the complete timetable using the button below or view it in your student dashboard.
+      </p>
+
+      <a class="download-btn" href="{{documentPath}}" target="_blank" download>📄 Download Timetable</a>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      © {{instituteName}} | Powered by <a href="#">Campus-Intellect</a>
+    </div>
+  </div>
+</body>
+</html>

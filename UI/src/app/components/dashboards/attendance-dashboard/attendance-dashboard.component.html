@@ -1,0 +1,501 @@
+<div class="attendance-dashboard">
+  <div class="dashboard-content">
+    <div class="page-header-inline">
+      <div class="header-icon">
+        <span class="material-icons">event_available</span>
+      </div>
+      <div class="header-content">
+        <h1>Attendance</h1>
+        <p class="header-subtitle">QR-based check-in • {{ todayDate | date:'fullDate' }}</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab" [class.active]="activeTab === 'overview'" (click)="setTab('overview')">
+        <span class="material-icons">dashboard</span>
+        Overview
+      </button>
+      <button class="tab" [class.active]="activeTab === 'student-qr'" (click)="setTab('student-qr')">
+        <span class="material-icons">person</span>
+        Student QR
+      </button>
+      <button class="tab" [class.active]="activeTab === 'session-qr'" (click)="setTab('session-qr')">
+        <span class="material-icons">location_on</span>
+        Session QR
+      </button>
+      <button class="tab" [class.active]="activeTab === 'scan'" (click)="setTab('scan')">
+        <span class="material-icons">qr_code_scanner</span>
+        Scan
+      </button>
+      <button class="tab" [class.active]="activeTab === 'reports'" (click)="setTab('reports')">
+        <span class="material-icons">assessment</span>
+        Reports
+      </button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-content overview-tab" *ngIf="activeTab === 'overview'">
+      <div class="overview-header">
+        <div class="summary-cards">
+          <div class="summary-card">
+            <div class="card-icon sessions">
+              <span class="material-icons">event_available</span>
+            </div>
+            <div class="card-content">
+              <h4>Active Sessions</h4>
+              <p class="count">{{ sessions.length }}</p>
+            </div>
+          </div>
+          <div class="summary-card">
+            <div class="card-icon students">
+              <span class="material-icons">groups</span>
+            </div>
+            <div class="card-content">
+              <h4>Total Students</h4>
+              <p class="count">{{ students.length }}</p>
+            </div>
+          </div>
+          <div class="summary-card">
+            <div class="card-icon average">
+              <span class="material-icons">trending_up</span>
+            </div>
+            <div class="card-content">
+              <h4>Avg Attendance</h4>
+              <p class="count">{{ overallAveragePercent }}%</p>
+            </div>
+          </div>
+          <div class="summary-card">
+            <div class="card-icon above-avg">
+              <span class="material-icons">verified</span>
+            </div>
+            <div class="card-content">
+              <h4>Above Average</h4>
+              <p class="count">{{ aboveAverageCount }}</p>
+            </div>
+          </div>
+        </div>
+        <button class="btn-add-session" (click)="setTab('session-qr'); openCreateSession()">
+          <span class="material-icons">add_circle</span> Add Session
+        </button>
+      </div>
+
+      <!-- Analytics: Class filter + Pie chart + Above average cards -->
+      <div class="analytics-section" *ngIf="sessions.length">
+        <div class="analytics-header">
+          <h3>Attendance Analytics</h3>
+          <div class="analytics-filter">
+            <label>Filter by class</label>
+            <select [(ngModel)]="analyticsClassFilter">
+              <option [ngValue]="null">All classes</option>
+              <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.className }} {{ c.section ? '(' + c.section + ')' : '' }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="analytics-grid">
+          <div class="chart-card">
+            <h4>Today's Attendance</h4>
+            <div class="chart-container">
+              <canvas baseChart
+                [data]="pieChartData"
+                [type]="pieChartType"
+                [options]="pieChartOptions">
+              </canvas>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-dot present"></span> Present
+              <span class="legend-dot absent"></span> Absent
+            </div>
+          </div>
+          <div class="above-average-cards">
+            <h4>Classes Above Average</h4>
+            <div class="above-avg-list" *ngIf="classAttendanceStats.length">
+              <div class="above-avg-card" *ngFor="let stat of classAttendanceStats" [class.highlight]="stat.isAboveAverage">
+                <div class="above-avg-info">
+                  <span class="class-name">{{ stat.session.name }} {{ stat.session.className ? '(' + stat.session.className + ')' : '' }}</span>
+                  <span class="class-stat">{{ stat.present }}/{{ stat.total }} · {{ stat.percent | number:'1.0-0' }}%</span>
+                </div>
+                <span class="above-badge" *ngIf="stat.isAboveAverage">
+                  <span class="material-icons">check_circle</span> Above avg
+                </span>
+              </div>
+            </div>
+            <p class="no-data" *ngIf="!classAttendanceStats.length">No session data yet</p>
+          </div>
+        </div>
+
+        <!-- Monthly Attendance Column Chart -->
+        <div class="monthly-chart-section">
+          <div class="monthly-chart-header">
+            <h4>Monthly Attendance</h4>
+            <div class="monthly-filters">
+              <select [(ngModel)]="monthlyChartMonth" (ngModelChange)="loadMonthlyAttendance()">
+                <option *ngFor="let m of monthOptions" [value]="m.value">{{ m.label }}</option>
+              </select>
+              <select [(ngModel)]="monthlyChartYear" (ngModelChange)="loadMonthlyAttendance()">
+                <option *ngFor="let y of yearOptions" [value]="y">{{ y }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-container bar-chart">
+            <canvas baseChart
+              [data]="barChartData"
+              [type]="barChartType"
+              [options]="barChartOptions">
+            </canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="sessions-section" *ngIf="sessions.length">
+        <div class="section-title-row">
+          <h3>Today's Attendance by Class</h3>
+          <button class="btn-refresh" (click)="loadSessionStats()" title="Refresh">
+            <span class="material-icons">refresh</span> Refresh
+          </button>
+        </div>
+        <div class="session-cards">
+          <div class="session-card-v2" *ngFor="let s of sessions" [class.expanded]="expandedSessionId === s.id">
+            <div class="session-card-header" (click)="toggleSessionExpand(s.id)">
+              <div class="session-main">
+                <span class="material-icons session-icon">class</span>
+                <div class="session-info">
+                  <strong>{{ s.name }}</strong>
+                  <span class="session-class" *ngIf="s.className">{{ s.className }}</span>
+                </div>
+              </div>
+              <div class="session-stats">
+                <span class="present-badge">
+                  {{ getSessionStat(s.id).present }} present · {{ getSessionStat(s.id).total - getSessionStat(s.id).present }} absent
+                </span>
+                <span class="material-icons expand-icon">{{ expandedSessionId === s.id ? 'expand_less' : 'expand_more' }}</span>
+              </div>
+            </div>
+            <div class="session-card-actions">
+              <button class="btn-qr" (click)="openSessionQr(s); $event.stopPropagation()">
+                <span class="material-icons">qr_code_2</span> Show QR
+              </button>
+              <button class="btn-close-session" (click)="closeSessionView(s); $event.stopPropagation()" title="Close session">
+                <span class="material-icons">close</span> Close
+              </button>
+            </div>
+            <div class="session-student-list" *ngIf="expandedSessionId === s.id">
+              <h4>Student List</h4>
+              <div class="student-rows" *ngIf="sessionStats.get(s.id) as stat">
+                <div class="student-row" *ngFor="let stu of (stat.classStudents.length ? stat.classStudents : students)" [class.present]="isStudentPresent(s.id, stu.id)">
+                  <span class="material-icons status-icon">{{ isStudentPresent(s.id, stu.id) ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                  <span class="student-name">{{ stu.firstName }} {{ stu.lastName }}</span>
+                  <span class="student-roll">({{ stu.studentId }})</span>
+                  <span class="status-badge" [class.present]="isStudentPresent(s.id, stu.id)">
+                    {{ isStudentPresent(s.id, stu.id) ? 'Present' : 'Absent' }}
+                  </span>
+                </div>
+              </div>
+              <p *ngIf="!sessionStats.get(s.id)?.classStudents?.length && !students.length" class="no-students">No students in this class</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!sessions.length" class="empty-sessions">
+        <span class="material-icons">event_busy</span>
+        <h3>No attendance sessions</h3>
+        <p>Create a session for each class to track attendance with QR codes.</p>
+        <button class="btn-primary" (click)="setTab('session-qr'); openCreateSession()">
+          <span class="material-icons">add</span> Add Session for Class
+        </button>
+      </div>
+    </div>
+
+    <!-- Student QR -->
+    <div class="tab-content qr-tab" *ngIf="activeTab === 'student-qr'">
+      <div class="qr-flow">
+        <div class="qr-step">
+          <span class="step-num">1</span>
+          <h4>Mobile URL (for phone scanning)</h4>
+          <div class="mobile-url-input" *ngIf="isOnLocalhost">
+            <input type="text" [(ngModel)]="mobileBaseUrl" placeholder="http://192.168.29.150:4200" (blur)="saveMobileBaseUrl()" />
+            <span class="hint">Enter your PC IP. Run: ng serve --host 0.0.0.0</span>
+          </div>
+          <p *ngIf="!isOnLocalhost" class="url-ok">Using: {{ mobileBaseUrl || 'Current URL' }}</p>
+        </div>
+        <div class="qr-step">
+          <span class="step-num">2</span>
+          <h4>Select Student & Generate QR</h4>
+          <div class="form-inline">
+            <select [(ngModel)]="selectedStudentId" (ngModelChange)="studentQr = null; studentQrDataUrl = null">
+              <option [ngValue]="null">-- Select student --</option>
+              <option *ngFor="let s of students" [ngValue]="s.id">{{ s.firstName }} {{ s.lastName }} ({{ s.studentId }})</option>
+            </select>
+            <button class="btn-primary" (click)="loadStudentQr()" [disabled]="!selectedStudentId || loading">
+              {{ loading ? '...' : 'Generate QR' }}
+            </button>
+          </div>
+        </div>
+        <div class="qr-step qr-display-step" *ngIf="studentQrDataUrl">
+          <span class="step-num">3</span>
+          <h4>Scan with Mobile</h4>
+          <p class="scan-hint">Staff scans this QR on student's phone → Opens check-in page</p>
+          <div class="qr-box">
+            <img [src]="studentQrDataUrl" alt="Student QR" />
+          </div>
+          <p class="qr-meta">{{ studentQr?.studentName }} • {{ studentQr?.date }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Session QR -->
+    <div class="tab-content qr-tab" *ngIf="activeTab === 'session-qr'">
+      <!-- No sessions: show Create Session -->
+      <div *ngIf="!sessions.length && !showCreateSession" class="empty-sessions">
+        <span class="material-icons">location_off</span>
+        <h3>No attendance sessions yet</h3>
+        <p>Create a session (e.g. classroom, gate) to generate session QR codes for students to scan.</p>
+        <button class="btn-primary" (click)="openCreateSession()">
+          <span class="material-icons">add</span> Create Session
+        </button>
+      </div>
+      <!-- Create Session form -->
+      <div *ngIf="showCreateSession" class="create-session-form card">
+        <h3>Create Attendance Session</h3>
+        <div class="form-row">
+          <label>Name *</label>
+          <input type="text" [(ngModel)]="createSessionName" placeholder="e.g. Room 101, Main Gate" />
+        </div>
+        <div class="form-row">
+          <label>Description</label>
+          <input type="text" [(ngModel)]="createSessionDesc" placeholder="Optional" />
+        </div>
+        <div class="form-row">
+          <label>Location Code</label>
+          <input type="text" [(ngModel)]="createSessionLocation" placeholder="e.g. R101, GATE1" />
+        </div>
+        <div class="form-row">
+          <label>Class (optional)</label>
+          <select [(ngModel)]="createSessionClassId">
+            <option [ngValue]="null">-- None --</option>
+            <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.className }} {{ c.section ? '(' + c.section + ')' : '' }}</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button class="btn-secondary" (click)="closeCreateSession()">Cancel</button>
+          <button class="btn-primary" (click)="submitCreateSession()" [disabled]="!createSessionName.trim() || loading">
+            {{ loading ? 'Creating...' : 'Create Session' }}
+          </button>
+        </div>
+      </div>
+      <!-- Session QR flow (when sessions exist) -->
+      <div class="qr-flow" *ngIf="sessions.length && !showCreateSession">
+        <div class="qr-step">
+          <span class="step-num">1</span>
+          <h4>Mobile URL (for phone scanning)</h4>
+          <div class="mobile-url-input" *ngIf="isOnLocalhost">
+            <input type="text" [(ngModel)]="mobileBaseUrl" placeholder="http://192.168.29.150:4200" (blur)="saveMobileBaseUrl()" />
+            <span class="hint">Enter your PC IP. Run: ng serve --host 0.0.0.0</span>
+          </div>
+          <p *ngIf="!isOnLocalhost" class="url-ok">Using: {{ mobileBaseUrl || 'Current URL' }}</p>
+        </div>
+        <div class="qr-step">
+          <span class="step-num">2</span>
+          <h4>Select Session & Generate QR</h4>
+          <div class="form-inline">
+            <select [(ngModel)]="selectedSessionId" (ngModelChange)="sessionQr = null; sessionQrDataUrl = null">
+              <option [ngValue]="null">-- Select session --</option>
+              <option *ngFor="let s of sessions" [ngValue]="s.id">{{ s.name }} {{ s.className ? '(' + s.className + ')' : '' }}</option>
+            </select>
+            <button class="btn-primary" (click)="loadSessionQr()" [disabled]="!selectedSessionId || loading">
+              {{ loading ? '...' : 'Generate QR' }}
+            </button>
+            <button class="btn-secondary" (click)="openCreateSession()">
+              <span class="material-icons">add</span> New Session
+            </button>
+          </div>
+        </div>
+        <div class="qr-step qr-display-step" *ngIf="sessionQrDataUrl">
+          <span class="step-num">3</span>
+          <h4>Display for Students to Scan</h4>
+          <p class="scan-hint">Students scan with phone camera → Opens check-in page with OTP</p>
+          <div class="qr-box">
+            <img [src]="sessionQrDataUrl" alt="Session QR" />
+          </div>
+          <p class="qr-meta">{{ sessionQr?.sessionName }} • {{ sessionQr?.date }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scan -->
+    <div class="tab-content" *ngIf="activeTab === 'scan'">
+      <div class="scan-area">
+        <div id="qr-reader" class="qr-reader"></div>
+        <div class="scan-actions">
+          <button class="btn-primary" *ngIf="!isScanning" (click)="startScanner()">Start Camera</button>
+          <button class="btn-secondary" *ngIf="isScanning" (click)="stopScanner()">Stop</button>
+        </div>
+      </div>
+      <div class="manual-checkin">
+        <h4>Or enter payload manually</h4>
+        <textarea [(ngModel)]="manualPayload" placeholder="Paste scanned QR payload here" rows="2"></textarea>
+        <div class="form-row">
+          <label>Scan method</label>
+          <select [(ngModel)]="scanMethod">
+            <option value="STUDENT_SCAN">Student scanned session</option>
+            <option value="STAFF_SCAN">Staff scanned student QR</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Student</label>
+          <select [(ngModel)]="manualStudentId">
+            <option [ngValue]="null">-- Select student --</option>
+            <option *ngFor="let s of students" [ngValue]="s.id">{{ s.firstName }} {{ s.lastName }} ({{ s.studentId }})</option>
+          </select>
+        </div>
+        <button class="btn-primary" (click)="submitCheckIn()" [disabled]="!manualPayload || loading">
+          {{ loading ? 'Submitting...' : 'Record Attendance' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- QR Modal (for quick QR from Overview) -->
+    <div class="qr-modal-overlay" *ngIf="showQrModal" (click)="closeQrModal()">
+      <div class="qr-modal qr-modal-wide" (click)="$event.stopPropagation()">
+        <div class="qr-modal-header">
+          <h3>{{ qrModalSession?.name }} – QR Code</h3>
+          <div class="qr-modal-actions">
+            <select *ngIf="sessions.length > 1" [(ngModel)]="qrModalSessionId" (ngModelChange)="switchQrModalSession()" class="session-switcher">
+              <option *ngFor="let s of sessions" [ngValue]="s.id">{{ s.name }} {{ s.className ? '(' + s.className + ')' : '' }}</option>
+            </select>
+            <button class="btn-close" (click)="closeQrModal()">
+              <span class="material-icons">close</span>
+            </button>
+          </div>
+        </div>
+        <div class="qr-modal-body">
+          <p class="qr-modal-hint">Students scan with phone camera → Check-in with OTP</p>
+          <div class="qr-box" *ngIf="qrModalDataUrl">
+            <img [src]="qrModalDataUrl" alt="Session QR" />
+          </div>
+          <p class="qr-meta">{{ qrModalSession?.name }} • {{ todayDateStr }}</p>
+          <div class="attended-list">
+            <h4>Attended today ({{ qrModalAttended.length }})</h4>
+            <button class="btn-refresh" (click)="loadQrModalAttended()" title="Refresh">
+              <span class="material-icons">refresh</span>
+            </button>
+            <ul *ngIf="qrModalAttended.length">
+              <li *ngFor="let a of qrModalAttended">
+                <span class="material-icons">check_circle</span>
+                {{ a.studentName }} ({{ a.studentRollNo }}) – {{ formatCheckInTime(a.checkInTime) }}
+              </li>
+            </ul>
+            <p *ngIf="!qrModalAttended.length" class="no-attended">No one has checked in yet</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <div class="tab-content" *ngIf="activeTab === 'reports'">
+      <div class="report-filters">
+        <div class="form-row report-actions">
+          <label>Report type</label>
+          <select [(ngModel)]="reportType" (ngModelChange)="reportData = null; studentReportRecords = []; reportLoaded = false">
+            <option value="student">By Student</option>
+            <option value="session">By Session</option>
+          </select>
+        </div>
+        <div class="form-row" *ngIf="reportType === 'student'">
+          <label>Student</label>
+          <select [(ngModel)]="reportStudentId">
+            <option [ngValue]="null">-- Select --</option>
+            <option *ngFor="let s of students" [ngValue]="s.id">{{ s.firstName }} {{ s.lastName }}</option>
+          </select>
+          <label>From</label>
+          <input type="date" [(ngModel)]="reportStartDate" />
+          <label>To</label>
+          <input type="date" [(ngModel)]="reportEndDate" />
+        </div>
+        <div class="form-row" *ngIf="reportType === 'session'">
+          <label>Session</label>
+          <select [(ngModel)]="reportSessionId">
+            <option [ngValue]="null">-- Select --</option>
+            <option *ngFor="let s of sessions" [ngValue]="s.id">{{ s.name }}</option>
+          </select>
+          <label>Date</label>
+          <input type="date" [(ngModel)]="reportDate" />
+        </div>
+        <button class="btn-primary" (click)="loadReport()" [disabled]="loading">Load Report</button>
+        <button class="btn-ai-report" (click)="generateAiReport()" [disabled]="aiReportLoading" title="Generate AI summary">
+          <span class="material-icons">smart_toy</span> {{ aiReportLoading ? 'Generating...' : 'AI Report' }}
+        </button>
+      </div>
+      <div class="ai-report-card" *ngIf="aiReportText">
+        <h4>AI Attendance Summary</h4>
+        <p class="ai-report-text">{{ aiReportText }}</p>
+      </div>
+      <div class="day-wise-summary" *ngIf="dailySummary.length">
+        <div class="day-wise-header">
+          <h4>Day-wise Attendance</h4>
+          <div class="day-wise-filters">
+            <select [(ngModel)]="monthlyChartMonth" (ngModelChange)="loadMonthlyAttendance()">
+              <option *ngFor="let m of monthOptions" [value]="m.value">{{ m.label }}</option>
+            </select>
+            <select [(ngModel)]="monthlyChartYear" (ngModelChange)="loadMonthlyAttendance()">
+              <option *ngFor="let y of yearOptions" [value]="y">{{ y }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="day-grid">
+          <div class="day-cell" *ngFor="let d of dailySummary" [class.has-data]="d.count > 0">
+            <span class="day-num">{{ d.day }}</span>
+            <span class="day-count">{{ d.count }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="report-result" *ngIf="reportLoaded">
+        <div *ngIf="reportType === 'student'">
+          <h4>{{ reportStudentDisplayName }}</h4>
+          <p>Period: {{ reportStartDate }} – {{ reportEndDate }}</p>
+          <p class="attendance-count"><strong>Attendance count: {{ studentAttendanceCount }}</strong> {{ studentAttendanceCount === 1 ? 'day' : 'days' }}</p>
+          <p *ngIf="!studentReportRecords.length" class="no-records">No attendance records in this period.</p>
+          <div *ngIf="studentReportRecords.length" class="report-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Session</th>
+                  <th>Check-in</th>
+                  <th>Method</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of studentReportRecords">
+                  <td>{{ row.attendanceDate }}</td>
+                  <td>{{ row.sessionName || '–' }}</td>
+                  <td>{{ row.checkInTime }}</td>
+                  <td>{{ row.scanMethod }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div *ngIf="reportType === 'session' && reportAsSession.length" class="report-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Roll No</th>
+                <th>Check-in</th>
+                <th>Method</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of reportAsSession">
+                <td>{{ row.studentName }}</td>
+                <td>{{ row.studentRollNo }}</td>
+                <td>{{ row.checkInTime }}</td>
+                <td>{{ row.scanMethod }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,89 @@
+<div class="document-management">
+  <div class="page-header">
+    <div class="header-top-row">
+      <div class="header-content">
+        <h1 class="page-title">Document Management</h1>
+        <span class="items-badge">{{ getDisplayItems().length }} items</span>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab" [class.tab--active]="activeTab === 'pending'" (click)="setTab('pending')">
+          Pending ({{ pendingItems.length }})
+        </button>
+        <button type="button" class="tab" *ngIf="!isHod" [class.tab--active]="activeTab === 'to-publish'" (click)="setTab('to-publish')">
+          To Publish ({{ toPublishItems.length }})
+        </button>
+        <button type="button" class="tab" [class.tab--active]="activeTab === 'all'" (click)="setTab('all')">
+          All ({{ allItems.length }})
+        </button>
+      </div>
+    </div>
+    <p class="page-subtitle">
+      <span *ngIf="activeTab === 'pending'">Review and approve or reject document requests from students in your department.</span>
+      <span *ngIf="activeTab === 'to-publish'">Publish documents that have been approved by HOD.</span>
+      <span *ngIf="activeTab === 'all'">View all document requests across the institution.</span>
+    </p>
+  </div>
+
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+  <div class="cards-grid" *ngIf="!loading">
+    <div class="doc-card" *ngFor="let item of getDisplayItems()">
+      <div class="card-header">
+        <div class="card-title-row">
+          <div class="doc-type-icon">
+            <span class="material-icons">description</span>
+          </div>
+          <div class="card-title-block">
+            <h3 class="card-title">{{ getDocumentTypeLabel(item.documentType) }}</h3>
+            <div class="student-chip" *ngIf="item.studentName">
+              <span class="material-icons">person</span>
+              {{ item.studentName }}
+            </div>
+          </div>
+        </div>
+        <span class="badge" [ngClass]="getStatusClass(item.status)">{{ item.status?.replace('_', ' ') }}</span>
+      </div>
+      <div class="card-body">
+        <div class="meta-row">
+          <span class="material-icons meta-icon">tag</span>
+          <span class="doc-ref" title="{{ item.uniqueId }}">{{ item.uniqueId | slice:0:18 }}…</span>
+        </div>
+        <div class="meta-row" *ngIf="item.studentEmail">
+          <span class="material-icons meta-icon">email</span>
+          <span class="doc-email">{{ item.studentEmail }}</span>
+        </div>
+        <div class="meta-row" *ngIf="item.remarks">
+          <span class="material-icons meta-icon">notes</span>
+          <span class="doc-remarks">{{ item.remarks }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="material-icons meta-icon">calendar_today</span>
+          <span class="doc-date">{{ formatDate(item.createdTime) }}</span>
+        </div>
+      </div>
+      <div class="card-actions" *ngIf="activeTab === 'pending' && item.status === 'PENDING'">
+        <button type="button" class="btn-approve" (click)="approve(item)">Approve</button>
+        <button type="button" class="btn-reject" (click)="setRejecting(rejectingId === item.id ? null : item.id)">
+          {{ rejectingId === item.id ? 'Cancel' : 'Reject' }}
+        </button>
+        <div class="reject-form" *ngIf="rejectingId === item.id">
+          <input type="text" [(ngModel)]="rejectReason" placeholder="Enter rejection reason" class="reject-input" />
+          <button type="button" class="btn-confirm-reject" (click)="reject(item)">Confirm</button>
+        </div>
+      </div>
+      <div class="card-actions" *ngIf="!isHod && activeTab === 'to-publish' && item.status === 'HOD_APPROVED'">
+        <button type="button" class="btn-publish" (click)="publish(item)">
+          Publish
+        </button>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="getDisplayItems().length === 0 && !loading">
+      <span class="material-icons">folder_open</span>
+      <p>No documents in this category</p>
+    </div>
+  </div>
+</div>

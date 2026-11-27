@@ -1,0 +1,88 @@
+<header class="header" [class.navigation-collapsed]="isNavigationCollapsed">
+  <div class="header__content">
+    <!-- Left: Logo -->
+    <div class="header__left">
+      <div class="header__logo">
+        <div class="header__icon">
+          <span class="material-icons">school</span>
+        </div>
+        <h1 class="header__title">{{ instituteName }}</h1>
+      </div>
+    </div>
+
+    <!-- Center: Global search (extensible for future search feature) -->
+    <div class="header__center">
+      <div class="header__search">
+        <span class="material-icons header__search-icon">search</span>
+        <input 
+          type="text" 
+          class="header__search-input" 
+          placeholder="Search students, teachers, events..."
+          [(ngModel)]="searchQuery"
+          (focus)="onSearchFocus()"
+          (blur)="onSearchBlur()"
+          (keydown.enter)="onSearchSubmit()">
+      </div>
+    </div>
+
+    <!-- Right: Actions -->
+    <div class="header__actions">
+      <button class="header__action-btn header__action-btn--desktop" (click)="navigateDashboard()" title="Dashboard">
+        <span class="material-icons">dashboard</span>
+      </button>
+      <button class="header__action-btn header__action-btn--desktop" (click)="openGallery()" title="Gallery">
+        <span class="material-icons">photo_library</span>
+      </button>
+      <button class="header__action-btn" (click)="openNotifications()" title="Notifications">
+        <span class="material-icons">notifications</span>
+        <span class="header__badge" *ngIf="unreadCount > 0">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+      </button>
+      <button class="header__action-btn header__action-btn--desktop" (click)="openHelp()" title="Help">
+        <span class="material-icons">help_outline</span>
+      </button>
+      <div class="header__divider"></div>
+      <div class="header__profile-wrap">
+        <button 
+          class="header__avatar" 
+          (click)="toggleProfileMenu($event)" 
+          [class.open]="showProfileMenu"
+          title="Profile"
+          [attr.aria-expanded]="showProfileMenu">
+          <span>{{ getInitials() }}</span>
+          <span class="material-icons header__avatar-chevron">expand_more</span>
+        </button>
+        <div class="header__profile-menu" *ngIf="showProfileMenu" (click)="$event.stopPropagation()">
+          <div class="header__profile-menu-header">
+            <div class="header__profile-menu-avatar">{{ getInitials() }}</div>
+            <div class="header__profile-menu-info">
+              <span class="header__profile-menu-name">{{ getUserDisplayName() }}</span>
+              <span class="header__profile-menu-email" *ngIf="getUserEmail() && getUserDisplayName() !== getUserEmail()">{{ getUserEmail() }}</span>
+            </div>
+          </div>
+          <div class="header__profile-menu-divider"></div>
+          <button class="header__profile-menu-item" (click)="openProfile(); closeProfileMenu()">
+            <span class="material-icons">person</span>
+            <span>Profile</span>
+          </button>
+          <button class="header__profile-menu-item" (click)="openAiPlatform(); closeProfileMenu()">
+            <span class="material-icons">smart_toy</span>
+            <span>AI Platform</span>
+          </button>
+          <button class="header__profile-menu-item" *ngIf="canManageAiConfig" (click)="openAiConfig(); closeProfileMenu()">
+            <span class="material-icons">tune</span>
+            <span>AI Config</span>
+          </button>
+          <button class="header__profile-menu-item" (click)="openSettings(); closeProfileMenu()">
+            <span class="material-icons">settings</span>
+            <span>Settings</span>
+          </button>
+          <div class="header__profile-menu-divider"></div>
+          <button class="header__profile-menu-item header__profile-menu-item--danger" (click)="logout(); closeProfileMenu()">
+            <span class="material-icons">logout</span>
+            <span>Log out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

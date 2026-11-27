@@ -1,0 +1,31 @@
+<div class="stats-card" [ngClass]="'stats-card--' + color">
+  <!-- Decorative background icon -->
+  <div class="stats-card__bg-icon">
+    <span class="material-icons">{{ icon }}</span>
+  </div>
+
+  <!-- Trend badge -->
+  <div class="stats-card__trend" *ngIf="trend !== undefined && trend !== 0">
+    <span [ngClass]="trend >= 0 ? 'trend-up' : 'trend-down'">
+      <span class="material-icons trend-icon">{{ trend >= 0 ? 'arrow_upward' : 'arrow_downward' }}</span>
+      {{ Math.abs(trend) }}%
+    </span>
+  </div>
+
+  <!-- Icon with pulse ring -->
+  <div class="stats-card__icon">
+    <span class="stats-card__icon-pulse"></span>
+    <span class="material-icons">{{ icon }}</span>
+  </div>
+
+  <div class="stats-card__content">
+    <h3 class="stats-card__title">{{ title }}</h3>
+    <p class="stats-card__value">{{ displayValue }}</p>
+    <div class="stats-card__subtitle" *ngIf="subtitle">
+      <span class="stats-card__status-dot"
+            *ngIf="subtitle.toString().toLowerCase().includes('active')">
+      </span>
+      <span class="stats-card__subtitle-text">{{ subtitle }}</span>
+    </div>
+  </div>
+</div>

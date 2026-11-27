@@ -1,0 +1,6 @@
+Entity: {{ENTITY}}
+Intent: {{INTENT}}
+Description: {{DESCRIPTION}}
+
+The user wants to create a new department. Open the create department form.
+Template route to open: {{TEMPLATE_ROUTE}}
