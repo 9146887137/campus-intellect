@@ -1,0 +1,41 @@
+/* The styles a rendered tool result carries with it.
+
+   Inlined into every UI resource rather than left to the host: a tool result
+   is rendered in a frame of its own, in whatever client called the tool, and
+   a card that depends on the host's stylesheet is a card that looks wrong
+   everywhere except here. */
+:root { color-scheme: light; }
+body { margin: 0; font: 13px/1.55 "Helvetica Neue", Arial, sans-serif; color: #15202b; }
+.ui-card { border: 1px solid #e3e6ea; border-radius: 10px; padding: 16px; background: #fff; }
+.ui-card header { margin-bottom: 12px; }
+.ui-card h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.ui-card h3 { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6b7684; }
+.ui-card header p { margin: 2px 0 0; font-size: 12px; color: #6b7684; }
+
+.strip { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.strip li { flex: 1 1 96px; border: 1px solid #e3e6ea; border-radius: 8px; padding: 6px 10px; }
+.strip .count { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.strip .label { font-size: 11px; color: #6b7684; }
+.strip li.empty .count { color: #9aa4b2; font-weight: 500; }
+
+.totals { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; color: #6b7684; }
+.totals strong { color: #15202b; font-size: 14px; }
+
+.ui-table { width: 100%; border-collapse: collapse; }
+.ui-table th, .ui-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eef0f3; font-size: 12.5px; }
+.ui-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6b7684; }
+.ui-table .muted { color: #9aa4b2; }
+.ui-table .sub { display: block; font-size: 11px; color: #9aa4b2; }
+
+.ui-facts { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; }
+.ui-facts dt { font-size: 12px; color: #6b7684; }
+.ui-facts dd { margin: 0; font-size: 12.5px; }
+
+.ui-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ui-list li { display: flex; justify-content: space-between; gap: 12px; border: 1px solid #eef0f3; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+
+.pill { border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+.pill.ok { background: #e7f6ec; color: #1a7f42; }
+.pill.warn { background: #fdf3e2; color: #92610d; }
+.pill.bad { background: #fdecec; color: #b4252d; }
+.pill.flat { background: #eef0f3; color: #4a5461; }

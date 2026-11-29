@@ -1,0 +1,4 @@
+root = Stack([heading, totals, stages])
+heading = Text("${title}")
+totals = KpiCards([${totalRows}])
+stages = Table(["Stage", "Applications"], [${stageRows}])

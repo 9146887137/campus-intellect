@@ -1,0 +1,48 @@
+<!--
+  The letter an admissions office sends.
+
+  Everything between ${ and } is a variable, and this service does nothing
+  else to this file: no loops, no conditions, no expressions. What varies by
+  letter - which rows the table has, what the body says - is chosen by picking
+  one of the body files beside this one, because a template a reader cannot
+  predict is a template nobody dares change.
+-->
+<article class="letter">
+  <header class="masthead">
+    <h1>${institutionName}</h1>
+    <p>${officeName}</p>
+  </header>
+
+  <div class="meta">
+    <span><strong>${referenceLabel}</strong> ${reference}</span>
+    <span><strong>${dateLabel}</strong> ${issuedOn}</span>
+  </div>
+
+  <h2 class="title">${letterTitle}</h2>
+
+  <p class="to"><strong>${toLabel} ${applicantName}</strong></p>
+  <p class="certify">${certifyLine}</p>
+
+  <table class="facts">
+    <tbody>
+      ${factRows}
+    </tbody>
+  </table>
+
+  <p class="body">${bodyParagraph}</p>
+
+  ${conditions}
+
+  <div class="signature">
+    <p class="signatory-role">${signatoryRole}</p>
+    <p class="signatory-name">${signatoryName}</p>
+    ${seal}
+  </div>
+
+  <address class="issuer">
+    ${institutionName}<br />
+    ${institutionCode}
+  </address>
+
+  <footer class="foot">${footerLine}</footer>
+</article>

@@ -17,8 +17,60 @@
 		<localJarPath1>${airbyteDir}</localJarPath1>
 		<localJarPath2>${airbyteDir}/cdk</localJarPath2>
 		<spring-boot.version>3.2.5</spring-boot.version>
+		<lombok.version>1.18.40</lombok.version>
 	</properties>
 	<name>campus-intellect-service</name>
+	<dependencyManagement>
+		<dependencies>
+			<!--
+			  Byte Buddy, pinned.
+
+			  This module declares no <parent>, so Spring Boot's dependency
+			  management does not reach it and byte-buddy resolved transitively to
+			  1.12.21 while its own agent came in at 1.14.9. 1.12.21 predates Java
+			  21 support, so Mockito could not instrument any Spring Data
+			  repository interface and every test using one failed with
+			  "Could not modify all classes".
+
+			  1.14.12 is the version Spring Boot 3.2.5 manages, so this matches
+			  what the rest of the stack expects. It can be removed once the
+			  module inherits the parent.
+			-->
+			<dependency>
+				<groupId>net.bytebuddy</groupId>
+				<artifactId>byte-buddy</artifactId>
+				<version>1.14.12</version>
+			</dependency>
+			<dependency>
+				<groupId>net.bytebuddy</groupId>
+				<artifactId>byte-buddy-agent</artifactId>
+				<version>1.14.12</version>
+			</dependency>
+			<!--
+			  log4j, pinned to one version.
+
+			  log4j-api resolved to 2.21.1 while a newer log4j-core arrived
+			  transitively, and core 2.22+ calls org.apache.logging.log4j.util.Lazy,
+			  which 2.21.1's api does not have - so every class with a static
+			  logger failed to initialise with NoClassDefFoundError. The two
+			  artifacts have to move together.
+
+			  2.21.1 is what Spring Boot 3.2.5 manages. Removable once this module
+			  inherits the parent.
+			-->
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-api</artifactId>
+				<version>2.21.1</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-core</artifactId>
+				<version>2.21.1</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -42,7 +94,7 @@
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
-			<version>1.18.32</version>
+			<version>${lombok.version}</version>
 			<scope>provided</scope>
 		</dependency>
 
@@ -157,6 +209,19 @@
 		<version>20240303</version>
 	</dependency>
 
+		<!--
+		  Validates the Keycloak tokens campus-core issues.
+
+		  The campus endpoints do not use this service's own JWT. Campus-core is
+		  the identity authority, so its tokens are checked here against
+		  Keycloak's published keys and the caller's institute is then resolved
+		  from core.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+			<version>3.2.5</version>
+		</dependency>
 	</dependencies>
 	<build>
 		<plugins>
@@ -168,6 +233,21 @@
 					<source>21</source>
 					<target>21</target>
 					<parameters>true</parameters>
+					<!--
+					  Lombok has to be named as an annotation processor, not merely be on
+					  the classpath. Since JDK 23 javac ignores processors it finds on the
+					  classpath, and the build then fails with "cannot find symbol" on
+					  every getter Lombok was meant to write - an error that says nothing
+					  about Lombok. The api module declares the same path for the same
+					  reason.
+					-->
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+							<version>${lombok.version}</version>
+						</path>
+					</annotationProcessorPaths>
 				</configuration>
 			</plugin>
 			<plugin>

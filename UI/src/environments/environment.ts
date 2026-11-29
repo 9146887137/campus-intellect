@@ -23,6 +23,23 @@ export const environment = {
   get apiUrl(): string {
     return getApiUrl();
   },
+  /**
+   * Where campus-management serves its REST API.
+   *
+   * Everything the application reads goes through CampusApiService, and
+   * CampusApiService reads this. Paths are appended to it, so it carries no
+   * trailing slash.
+   */
+  apiBaseUrl: 'http://localhost:8081/campusIntellect',
+  /**
+   * Where campus-core serves its API.
+   *
+   * Core is the central user service: it answers who is signed in, which
+   * institute they belong to and what roles they hold. It is a different
+   * service at a different address from campus-management, so it gets its own
+   * setting rather than a path under the other one.
+   */
+  coreApiBaseUrl: 'http://localhost:8080/api',
   /** Base URL for QR codes (e.g. http://192.168.29.150:4200) */
   get mobileBaseUrl(): string {
     // return `http://${MACHINE_IP}:4200`;

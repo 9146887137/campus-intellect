@@ -1,0 +1,4 @@
+root = Stack([heading, figures, documents])
+heading = Text("${title}")
+figures = KpiCards([${figureRows}])
+documents = Table(["Document", "Status"], [${documentRows}])

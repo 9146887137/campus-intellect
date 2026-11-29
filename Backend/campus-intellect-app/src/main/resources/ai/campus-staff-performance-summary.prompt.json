@@ -1,0 +1,24 @@
+{
+  "_comment": [
+    "The prompt that writes the opening of a staff performance report.",
+    "",
+    "It lives in the multi-agent platform, not in this service: a prompt is data, and whoever",
+    "owns the wording should be able to change it without a release here. This file is the copy",
+    "that travels with the code, so a fresh platform can be given the same prompt and a reviewer",
+    "can read what is actually being asked without a database.",
+    "",
+    "Create it with:",
+    "  curl -X POST -H 'Content-Type: application/json' \\",
+    "    -d @campus-staff-performance-summary.prompt.json \\",
+    "    http://localhost:8090/multiagent/rest/prompts",
+    "",
+    "The service looks it up by name, so no id goes into any configuration file. The name is",
+    "campus.ai.prompts.staff-performance-summary, which defaults to the name below.",
+    "",
+    "Every {{placeholder}} is filled by StaffAiServiceImpl.summaryFactsOf from this institute's",
+    "own records. No name is sent, no student is named, and nothing from another institute is",
+    "in scope."
+  ],
+  "name": "campus.staff.performance.summary",
+  "pattern": "Write the opening of a performance report about one teacher at a college, for the head of their department to read. Facts, all from the institution's own records: designation {{designation}}, department {{department}}, {{yearsOfService}} years at this institution. Teaching this term: {{subjects}}. Weekly teaching hours: {{weeklyTeachingHours}}. Classes held according to the attendance register: {{classesTaken}}, with student attendance {{studentAttendance}}. Examination results for their courses: {{results}}. Student feedback: {{studentRating}}.\n\nAnswer in exactly five lines, each starting with the label and a colon, and nothing else:\nSummary: two sentences, under 45 words in total, on how the term has gone\nTeaching: one sentence on what they carry and how it is spread across the week\nStudents: one sentence on what the student feedback says\nResults: one sentence on how their courses did\nRecommendation: one sentence naming one thing to do next\n\nUse only the facts given. Where a fact says none, unknown, not recorded or no feedback, say plainly on that line that there is not enough evidence yet, and do not guess. Never invent marks, ratings, attendance, publications or awards, and never name a student. Write about the work rather than the person, in plain words a reader outside the department would follow."
+}

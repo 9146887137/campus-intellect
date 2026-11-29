@@ -1,0 +1,1845 @@
+// OpenUI Lang renderer.
+//
+// Every value is a design token, and every directional property is logical
+// (inline-start / inline-end, margin-inline, padding-inline) so a card drawn here
+// mirrors correctly under dir="rtl" along with the rest of the shell.
+
+:host {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+
+  // ── The scale this component is actually written against ──
+  //
+  // Every rule below asks for a name like `--maip-space-3` or
+  // `--maip-font-size-sm`. None of those existed: the shared scale is
+  // `--maip-space-sm/md/lg` and `--maip-text-sm/md/lg`, so each `var()` fell
+  // through to the literal written as its fallback. The values were therefore
+  // right by accident and unthemeable by construction — a tenant that re-steps
+  // the type scale moved the whole product except this component.
+  //
+  // Declaring the names here once binds them to the real tokens. The four
+  // in-between steps keep their own value: a dashboard tile is denser than the
+  // shared 0.35 / 0.65 / 1rem scale allows, and collapsing 0.5 and 0.75 onto one
+  // token would flatten the difference between the gap inside a row and the gap
+  // between rows, which is most of what makes a dense card readable.
+  --maip-space-1: 0.25rem;
+  --maip-space-2: 0.5rem;
+  --maip-space-3: 0.75rem;
+  --maip-space-4: var(--maip-space-md);
+  --maip-space-6: var(--maip-space-xl);
+
+  --maip-font-size-xs: var(--maip-text-xs);
+  --maip-font-size-sm: var(--maip-text-sm);
+  --maip-font-size-lg: var(--maip-text-lg);
+  --maip-font-size-xl: var(--maip-text-xl);
+
+  --maip-radius-md: var(--maip-radius);
+  --maip-transition-fast: 120ms ease;
+}
+
+.openui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-4, 1rem);
+  min-inline-size: 0;
+
+  &--row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  &[data-gap='s'] { gap: var(--maip-space-2, 0.5rem); }
+  &[data-gap='l'] { gap: var(--maip-space-6, 1.5rem); }
+}
+
+// In a row, a child sizes to its content. Without this each nested renderer keeps
+// the `inline-size: 100%` its :host carries for the column case, and a row of three
+// buttons renders as three lines.
+.openui-stack--row > maip-openui-renderer,
+.openui-toolbar > maip-openui-renderer {
+  inline-size: auto;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.openui-block-title {
+  margin: 0 0 var(--maip-space-3, 0.75rem);
+  font-size: var(--maip-font-size-sm, 0.8125rem);
+  font-weight: 600;
+  color: var(--maip-text);
+}
+
+.openui-text {
+  margin: 0;
+  font-size: var(--maip-font-size-sm, 0.875rem);
+  line-height: 1.6;
+  color: var(--maip-text-secondary);
+  white-space: pre-line;
+}
+
+// --- KPI tiles -------------------------------------------------------------
+
+.openui-kpis__grid {
+  display: grid;
+  // Tiles stay readable rather than squeezing to four across on a narrow pane.
+  // 11.5rem is the width at which a label, a four-figure value and a delta all
+  // fit on their own lines without the label having to ellipsise.
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: var(--maip-space-3);
+}
+
+// A stat tile is label / figure / delta, in that order of weight. The figure is
+// the only loud thing on it; the label above and the delta below are both quiet,
+// which is what makes a row of four tiles scannable rather than four small walls
+// of text.
+.openui-kpi {
+  display: flex;
+  flex-direction: column;
+  // A measured gap between the three parts, then the figure pushed clear of the
+  // label — the tile reads top to bottom as one thing, not three stacked lines.
+  gap: var(--maip-space-1);
+  padding: var(--maip-space-4);
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border);
+  border-radius: var(--maip-radius-lg);
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--maip-space-2);
+    min-block-size: 1.5rem;
+    color: var(--maip-text-secondary);
+  }
+
+  // The soft chip, matching the KPI cards on the dashboard: a tinted square the
+  // icon sits inside, rather than a loose glyph butting against the label.
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--maip-radius-sm);
+    background: var(--maip-accent-soft);
+    color: var(--maip-accent-strong);
+
+    mat-icon {
+      font-size: 0.9375rem;
+      inline-size: 0.9375rem;
+      block-size: 0.9375rem;
+    }
+  }
+
+  &__label {
+    font-size: var(--maip-font-size-xs);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: var(--maip-text-secondary);
+    // Sentence case, as the agent wrote it. Upper-casing a label the agent chose
+    // breaks acronyms and model ids — "P95" and "claude-haiku-5-5" are not
+    // improved by being shouted — and it costs the reader letter shapes.
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__value {
+    margin-block-start: var(--maip-space-1);
+    font-size: var(--maip-text-2xl);
+    font-weight: 650;
+    color: var(--maip-text);
+    line-height: 1.1;
+    // Proportional figures, deliberately: tabular-nums gives every digit the
+    // width of a zero, which at this size makes a number like "121" look gappy.
+    // Tabular is for columns that have to align down the page, which this is not.
+    font-variant-numeric: proportional-nums;
+    letter-spacing: -0.015em;
+  }
+
+  // Delta and trend line share the last row; both answer "against what?".
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--maip-space-2);
+    min-inline-size: 0;
+  }
+
+  &__change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    font-size: var(--maip-font-size-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--maip-text-secondary);
+    white-space: nowrap;
+
+    mat-icon {
+      font-size: 0.875rem;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    // `trend` in the language is a DIRECTION — "up" | "down" | "flat" — and a
+    // direction is not news. Colouring up as success made "P95 latency ↑ +1.2s"
+    // render in green, i.e. the renderer telling the reader that latency getting
+    // worse was good news: a judgement invented by the view, which is worse than
+    // an invented number because it looks like analysis.
+    //
+    // So the colour comes from the agent, not from the direction. A KPI item may
+    // carry `goodWhen: "up" | "down"`, and the renderer matches the direction
+    // against it to get `data-delta` — the same rule the dashboard's own KPI
+    // cards use with `deltaGood`. With no `goodWhen` there is no `data-delta`,
+    // the delta stays in text ink, and the arrow carries the direction alone.
+    &[data-trend='flat'] { color: var(--maip-text-muted); }
+
+    &[data-delta='good'] { color: var(--maip-success-strong); }
+    &[data-delta='bad'] { color: var(--maip-error-strong); }
+  }
+
+  // The hint carries the denominator or method, so it must not read as a heading.
+  &__hint {
+    font-size: var(--maip-font-size-xs);
+    color: var(--maip-text-muted);
+    line-height: 1.4;
+  }
+
+  // A tile the agent attached an action to is the next question, like a Button.
+  &--clickable {
+    cursor: pointer;
+    transition: border-color var(--maip-transition-fast), background var(--maip-transition-fast);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--maip-accent-border);
+      background: var(--maip-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--maip-focus-ring);
+      outline-offset: 1px;
+    }
+  }
+}
+
+// --- charts ----------------------------------------------------------------
+
+.openui-chart {
+  margin: 0;
+  padding: var(--maip-space-3);
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border);
+  border-radius: var(--maip-radius-lg);
+  min-inline-size: 0;
+
+  // The box is sized to hold the plot AND the axis band under it. Highcharts
+  // reserves the axis inside whatever height it is given, so the height has to be
+  // generous enough that the plot is not squeezed to a strip once the category
+  // labels and the legend have taken their share.
+  highcharts-chart {
+    display: block;
+    inline-size: 100%;
+    block-size: 21rem;
+  }
+}
+
+// --- ranked bars -----------------------------------------------------------
+
+.openui-ranked,
+.openui-dumbbell,
+.openui-card,
+.openui-table,
+.openui-ask,
+.openui-form,
+.openui-select-prompt {
+  padding: var(--maip-space-4, 1rem);
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border);
+  border-radius: var(--maip-radius-lg, 0.75rem);
+}
+
+.openui-ranked ol,
+.openui-dumbbell ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-2, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.openui-ranked li {
+  display: grid;
+  // Label, bar, value, share — the bar takes whatever is left.
+  //
+  // The value sits in its own column rather than riding the tip of each bar. The
+  // tip is where a single bar wants its label, but down a ranked list it puts
+  // every figure at a different indent, and comparing seven numbers is the whole
+  // reason this list is sorted — so they align into a column the eye can run
+  // down, and the bar is left to carry the shape.
+  grid-template-columns: minmax(6rem, 10rem) 1fr auto auto;
+  align-items: center;
+  gap: var(--maip-space-3);
+  padding-block: 0.1875rem;
+  font-size: var(--maip-font-size-sm);
+}
+
+.openui-ranked {
+  &__name {
+    color: var(--maip-text);
+    font-weight: 500;
+    // Full labels matter on a ranked list, but a very long one must not push the
+    // bar off the row.
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // The empty part of the bar is a tint of the fill's own hue, not the sunken
+  // surface token. In dark mode that token is darker than the card it sits on, so
+  // an unfilled track read as a slot cut out of the panel.
+  &__track {
+    block-size: 0.5rem;
+    background: var(--maip-accent-soft);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  // Square where it leaves the baseline, rounded at the data end, so the bar
+  // reads as a measurement from zero rather than a floating capsule.
+  &__fill {
+    display: block;
+    block-size: 100%;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+
+  &__value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--maip-text);
+    text-align: end;
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+      color: var(--maip-text-muted);
+    }
+  }
+
+  &__share {
+    font-variant-numeric: tabular-nums;
+    color: var(--maip-text-muted);
+    min-inline-size: 3rem;
+    text-align: end;
+  }
+}
+
+// --- dumbbell --------------------------------------------------------------
+
+.openui-dumbbell {
+  &__legend {
+    display: flex;
+    align-items: center;
+    gap: var(--maip-space-2, 0.5rem);
+    margin: 0 0 var(--maip-space-3, 0.75rem);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(6rem, 10rem) 1fr auto;
+    align-items: center;
+    gap: var(--maip-space-3, 0.75rem);
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+  }
+
+  &__name {
+    color: var(--maip-text);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__track {
+    position: relative;
+    block-size: 0.5rem;
+    background: var(--maip-accent-soft);
+    border-radius: var(--maip-radius-pill, 999px);
+  }
+
+  &__marker {
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+
+    // A 2px ring in the surface colour, so the two markers stay separate shapes
+    // where a small gap brings them together.
+    box-shadow: 0 0 0 2px var(--maip-surface);
+
+    &--a { background: var(--maip-series-1, #0f6cab); }
+    &--b { background: var(--maip-series-2, #d48100); }
+  }
+
+  // The gap between the two markers, which is what the chart is read for.
+  &__gap {
+    margin-inline-start: 0.375rem;
+    font-weight: 600;
+    color: var(--maip-text-secondary);
+  }
+
+  &__values {
+    font-variant-numeric: tabular-nums;
+    color: var(--maip-text);
+    font-weight: 600;
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+      color: var(--maip-text-muted);
+    }
+  }
+}
+
+.openui-dot {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  margin-inline-end: 0.25rem;
+
+  // The legend keys match the markers: the two measures are two categories, so
+  // they take the leading categorical slots. They used to take accent and
+  // warning, and warning is the colour that means "degraded" on every status chip
+  // in the product — so the second measure of every dumbbell looked like a fault.
+  &--a { background: var(--maip-series-1, #0f6cab); }
+  &--b { background: var(--maip-series-2, #d48100); }
+}
+
+// --- card ------------------------------------------------------------------
+
+.openui-card {
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--maip-space-2, 0.5rem) var(--maip-space-4, 1rem);
+    margin: 0;
+  }
+
+  dt {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+    font-weight: 500;
+    color: var(--maip-text);
+    text-align: end;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--maip-space-2, 0.5rem);
+    margin-block-start: var(--maip-space-3, 0.75rem);
+  }
+}
+
+// --- table -----------------------------------------------------------------
+
+.openui-table {
+  padding: 0;
+  overflow: hidden;
+
+  &__scroll {
+    // A wide table scrolls inside its own card rather than widening the page.
+    overflow-x: auto;
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+  }
+
+  caption {
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+    text-align: start;
+  }
+
+  th,
+  td {
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    text-align: start;
+    border-block-end: 1px solid var(--maip-border);
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--maip-text-muted);
+    background: var(--maip-surface-muted);
+  }
+
+  td {
+    color: var(--maip-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:last-child td {
+    border-block-end: none;
+  }
+}
+
+// --- buttons, forms, prompts ----------------------------------------------
+
+.openui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--maip-space-2, 0.5rem) var(--maip-space-4, 1rem);
+  font: inherit;
+  font-size: var(--maip-font-size-sm, 0.8125rem);
+  font-weight: 600;
+  color: var(--maip-accent-contrast);
+  background: var(--maip-accent);
+  border: 1px solid transparent;
+  border-radius: var(--maip-radius-md, 0.5rem);
+  cursor: pointer;
+  transition: background var(--maip-transition-fast, 120ms) ease;
+
+  &:hover:not(:disabled) { background: var(--maip-accent-hover); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  &--secondary {
+    color: var(--maip-text);
+    background: var(--maip-surface);
+    border-color: var(--maip-border-strong, var(--maip-border));
+
+    &:hover:not(:disabled) { background: var(--maip-surface-hover); }
+  }
+}
+
+.openui-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-3, 0.75rem);
+}
+
+.openui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-1, 0.25rem);
+
+  > label {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 500;
+    color: var(--maip-text-secondary);
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font: inherit;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+    padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem);
+    color: var(--maip-text);
+    background: var(--maip-surface);
+    border: 1px solid var(--maip-border-strong, var(--maip-border));
+    border-radius: var(--maip-radius-md, 0.5rem);
+
+    &:focus-visible {
+      outline: 2px solid var(--maip-accent);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.openui-req {
+  color: var(--maip-error);
+  margin-inline-start: 0.125rem;
+}
+
+.openui-switch,
+.openui-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  font-size: var(--maip-font-size-sm, 0.8125rem);
+  color: var(--maip-text);
+}
+
+.openui-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--maip-space-3, 0.75rem);
+}
+
+.openui-select-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-2, 0.5rem);
+
+  > label {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 500;
+    color: var(--maip-text-secondary);
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--maip-space-2, 0.5rem);
+
+    select {
+      flex: 1 1 12rem;
+      font: inherit;
+      font-size: var(--maip-font-size-sm, 0.8125rem);
+      padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem);
+      color: var(--maip-text);
+      background: var(--maip-surface);
+      border: 1px solid var(--maip-border-strong, var(--maip-border));
+      border-radius: var(--maip-radius-md, 0.5rem);
+    }
+  }
+}
+
+.openui-ask {
+  &__header {
+    margin: 0 0 var(--maip-space-1, 0.25rem);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--maip-text-muted);
+  }
+
+  &__question {
+    margin: 0 0 var(--maip-space-3, 0.75rem);
+    font-size: var(--maip-font-size-sm, 0.875rem);
+    font-weight: 600;
+    color: var(--maip-text);
+  }
+
+  &__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--maip-space-2, 0.5rem);
+
+    button {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+      padding: var(--maip-space-3, 0.75rem);
+      font: inherit;
+      text-align: start;
+      background: var(--maip-surface-muted);
+      border: 1px solid var(--maip-border);
+      border-radius: var(--maip-radius-md, 0.5rem);
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--maip-accent-border);
+        background: var(--maip-accent-soft);
+      }
+
+      strong {
+        font-size: var(--maip-font-size-sm, 0.8125rem);
+        color: var(--maip-text);
+      }
+
+      span {
+        font-size: var(--maip-font-size-xs, 0.75rem);
+        color: var(--maip-text-muted);
+        line-height: 1.4;
+      }
+    }
+  }
+}
+
+
+// --- dashboard shell -------------------------------------------------------
+
+// Panels in 1-4 columns. `auto-fit` with a floor rather than a fixed
+// `repeat(n, 1fr)`, so a two-column reply collapses to one on a narrow pane
+// instead of squeezing a chart to 140px.
+.openui-panels {
+  display: grid;
+  gap: var(--maip-space-4, 1rem);
+  min-inline-size: 0;
+  grid-template-columns: 1fr;
+
+  &[data-gap='s'] { gap: var(--maip-space-2, 0.5rem); }
+  &[data-gap='l'] { gap: var(--maip-space-6, 1.5rem); }
+
+  > * { min-inline-size: 0; }
+
+  @media (min-width: 52rem) {
+    &[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    &[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    &[data-columns='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (min-width: 76rem) {
+    &[data-columns='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+}
+
+.openui-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-3, 0.75rem);
+  min-inline-size: 0;
+
+  // A direct child only: every instance of this component shares one content
+  // attribute, so `.openui-section header` would also claim the header of a
+  // ListView or DataGrid nested inside the section.
+  > header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+    font-weight: 600;
+    color: var(--maip-text);
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+    line-height: 1.4;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--maip-space-3, 0.75rem);
+    min-inline-size: 0;
+  }
+}
+
+.openui-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--maip-space-3, 0.75rem);
+  min-inline-size: 0;
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: var(--maip-surface-sunken);
+    border-radius: var(--maip-radius-md, 0.5rem);
+  }
+
+  &__tab {
+    padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem);
+    font: inherit;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 600;
+    color: var(--maip-text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--maip-radius-sm, 0.375rem);
+    cursor: pointer;
+
+    &:hover { color: var(--maip-text); }
+
+    &--on {
+      color: var(--maip-text);
+      background: var(--maip-surface);
+      border-color: var(--maip-border);
+    }
+  }
+
+  &__panel {
+    min-inline-size: 0;
+  }
+}
+
+.openui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--maip-space-3, 0.75rem);
+  min-inline-size: 0;
+
+  &[data-align='between'] { justify-content: space-between; }
+  &[data-align='end'] { justify-content: flex-end; }
+
+  > * { flex: 0 1 auto; min-inline-size: 0; }
+}
+
+.openui-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--maip-space-3, 0.75rem);
+  color: var(--maip-text-muted);
+  font-size: var(--maip-font-size-xs, 0.75rem);
+
+  // The rule is drawn on both sides so a labelled divider centres its label and an
+  // unlabelled one is a single unbroken line.
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 1 auto;
+    block-size: 1px;
+    background: var(--maip-border);
+  }
+
+  &::after { display: none; }
+
+  &:has(span)::after { display: block; }
+}
+
+.openui-callout {
+  display: flex;
+  gap: var(--maip-space-3, 0.75rem);
+  padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+  border: 1px solid var(--maip-info-border);
+  background: var(--maip-info-soft);
+  border-radius: var(--maip-radius-md, 0.5rem);
+  font-size: var(--maip-font-size-sm, 0.8125rem);
+
+  > mat-icon {
+    flex: none;
+    color: var(--maip-info-strong);
+    font-size: 1.125rem;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  &[data-tone='success'] {
+    border-color: var(--maip-success-border);
+    background: var(--maip-success-soft);
+    > mat-icon { color: var(--maip-success-strong); }
+  }
+
+  &[data-tone='warning'] {
+    border-color: var(--maip-warning-border);
+    background: var(--maip-warning-soft);
+    > mat-icon { color: var(--maip-warning-strong); }
+  }
+
+  &[data-tone='danger'] {
+    border-color: var(--maip-error-border);
+    background: var(--maip-error-soft);
+    > mat-icon { color: var(--maip-error-strong); }
+  }
+
+  &__title {
+    margin: 0 0 0.125rem;
+    font-weight: 600;
+    color: var(--maip-text);
+  }
+
+  &__body {
+    margin: 0;
+    color: var(--maip-text-secondary);
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--maip-space-2, 0.5rem);
+    margin-block-start: var(--maip-space-3, 0.75rem);
+  }
+}
+
+// A pill carries a tone, and is used for a Badge, a status cell and a list status.
+.openui-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem var(--maip-space-2, 0.5rem);
+  font-size: var(--maip-font-size-xs, 0.75rem);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--maip-text-secondary);
+  background: var(--maip-surface-sunken);
+  border: 1px solid var(--maip-border);
+  border-radius: var(--maip-radius-pill, 999px);
+
+  &[data-tone='success'] {
+    color: var(--maip-success-strong);
+    background: var(--maip-success-soft);
+    border-color: var(--maip-success-border);
+  }
+
+  &[data-tone='warning'] {
+    color: var(--maip-warning-strong);
+    background: var(--maip-warning-soft);
+    border-color: var(--maip-warning-border);
+  }
+
+  &[data-tone='danger'] {
+    color: var(--maip-error-strong);
+    background: var(--maip-error-soft);
+    border-color: var(--maip-error-border);
+  }
+
+  &[data-tone='info'] {
+    color: var(--maip-info-strong);
+    background: var(--maip-info-soft);
+    border-color: var(--maip-info-border);
+  }
+}
+
+.openui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  padding: var(--maip-space-6, 1.5rem) var(--maip-space-4, 1rem);
+  text-align: center;
+  background: var(--maip-surface);
+  border: 1px dashed var(--maip-border-strong, var(--maip-border));
+  border-radius: var(--maip-radius-lg, 0.75rem);
+
+  > mat-icon {
+    color: var(--maip-text-muted);
+    font-size: 1.75rem;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--maip-font-size-sm, 0.875rem);
+    font-weight: 600;
+    color: var(--maip-text);
+  }
+
+  &__body {
+    margin: 0;
+    max-inline-size: 34rem;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+    color: var(--maip-text-secondary);
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--maip-space-2, 0.5rem);
+    margin-block-start: var(--maip-space-2, 0.5rem);
+  }
+}
+
+// A heatmap needs one row of height per category, which the 20rem default clips.
+.openui-chart--tall highcharts-chart {
+  block-size: 24rem;
+}
+
+// --- shared surface chrome -------------------------------------------------
+
+.openui-grid,
+.openui-list,
+.openui-timeline,
+.openui-status,
+.openui-progress {
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border);
+  border-radius: var(--maip-radius-lg, 0.75rem);
+  min-inline-size: 0;
+}
+
+.openui-timeline,
+.openui-status,
+.openui-progress {
+  padding: var(--maip-space-4, 1rem);
+}
+
+.openui-grid,
+.openui-list {
+  overflow: hidden;
+}
+
+.openui-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  padding-inline: var(--maip-space-3, 0.75rem);
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border-strong, var(--maip-border));
+  border-radius: var(--maip-radius-md, 0.5rem);
+
+  mat-icon {
+    flex: none;
+    color: var(--maip-text-muted);
+    font-size: 1rem;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
+  input {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+    padding: var(--maip-space-2, 0.5rem) 0;
+    font: inherit;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+    color: var(--maip-text);
+    background: transparent;
+    border: none;
+
+    &:focus { outline: none; }
+  }
+
+  &:focus-within {
+    border-color: var(--maip-accent);
+    box-shadow: 0 0 0 1px var(--maip-accent);
+  }
+}
+
+.openui-chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem);
+  font: inherit;
+  font-size: var(--maip-font-size-xs, 0.75rem);
+  font-weight: 600;
+  color: var(--maip-text-secondary);
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border-strong, var(--maip-border));
+  border-radius: var(--maip-radius-md, 0.5rem);
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 0.875rem;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--maip-text);
+    background: var(--maip-surface-hover);
+  }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.openui-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.openui-toggle-chip {
+  padding: 0.1875rem var(--maip-space-2, 0.5rem);
+  font: inherit;
+  font-size: var(--maip-font-size-xs, 0.75rem);
+  font-weight: 600;
+  color: var(--maip-text-secondary);
+  background: var(--maip-surface);
+  border: 1px solid var(--maip-border-strong, var(--maip-border));
+  border-radius: var(--maip-radius-pill, 999px);
+  cursor: pointer;
+
+  &:hover { color: var(--maip-text); background: var(--maip-surface-hover); }
+
+  &--on {
+    color: var(--maip-accent-contrast);
+    background: var(--maip-accent);
+    border-color: var(--maip-accent);
+
+    &:hover { color: var(--maip-accent-contrast); background: var(--maip-accent-hover); }
+  }
+}
+
+.openui-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--maip-space-3, 0.75rem);
+  padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+  border-block-end: 1px solid var(--maip-border);
+  background: var(--maip-surface-muted);
+
+  // Standing alone rather than over a grid, it is its own card.
+  &--bar {
+    border: 1px solid var(--maip-border);
+    border-radius: var(--maip-radius-lg, 0.75rem);
+    background: var(--maip-surface);
+  }
+}
+
+.openui-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+
+  &__label {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 500;
+    color: var(--maip-text-muted);
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+    }
+  }
+
+  &__pair {
+    display: flex;
+    align-items: center;
+    gap: var(--maip-space-2, 0.5rem);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+
+    input { inline-size: 6.5rem; }
+  }
+
+  select,
+  input {
+    font: inherit;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+    padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem);
+    color: var(--maip-text);
+    background: var(--maip-surface);
+    border: 1px solid var(--maip-border-strong, var(--maip-border));
+    border-radius: var(--maip-radius-md, 0.5rem);
+
+    &:focus-visible {
+      outline: 2px solid var(--maip-accent);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.openui-surface-empty {
+  margin: 0;
+  padding: var(--maip-space-6, 1.5rem) var(--maip-space-4, 1rem);
+  text-align: center;
+  font-size: var(--maip-font-size-sm, 0.8125rem);
+  color: var(--maip-text-muted);
+}
+
+// --- DataGrid --------------------------------------------------------------
+
+.openui-grid {
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--maip-space-3, 0.75rem);
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    border-block-end: 1px solid var(--maip-border);
+
+    .openui-block-title { margin: 0; }
+  }
+
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--maip-space-2, 0.5rem);
+  }
+
+  &__scroll {
+    // A wide grid scrolls inside its own card rather than widening the page, which
+    // is also what makes a sticky column worth having.
+    overflow-x: auto;
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+  }
+
+  caption {
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+    text-align: start;
+    caption-side: bottom;
+  }
+
+  th,
+  td {
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    text-align: start;
+    border-block-end: 1px solid var(--maip-border);
+    white-space: nowrap;
+  }
+
+  th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--maip-text-muted);
+    background: var(--maip-surface-muted);
+  }
+
+  td {
+    color: var(--maip-text);
+    font-variant-numeric: tabular-nums;
+
+    [data-tone='success'] { color: var(--maip-success-strong); }
+    [data-tone='warning'] { color: var(--maip-warning-strong); }
+    [data-tone='danger'] { color: var(--maip-error-strong); }
+    [data-tone='info'] { color: var(--maip-info-strong); }
+  }
+
+  &__num {
+    text-align: end;
+  }
+
+  // A sticky column keeps the record's name in view while the figures scroll.
+  // Only the leading column is pinned: pinning a second needs its predecessor's
+  // measured width, which this renderer never has.
+  &__sticky {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--maip-surface);
+  }
+
+  th.openui-grid__sticky {
+    z-index: 3;
+    background: var(--maip-surface-muted);
+  }
+
+  &__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    font: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+
+    &:hover { color: var(--maip-text); }
+
+    mat-icon {
+      font-size: 0.875rem;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+  }
+
+  &__hint {
+    display: block;
+    font-style: normal;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--maip-text-muted);
+  }
+
+  &__clickable {
+    cursor: pointer;
+
+    &:hover td { background: var(--maip-accent-soft); }
+    &:hover .openui-grid__sticky { background: var(--maip-accent-soft); }
+
+    &:focus-visible {
+      outline: 2px solid var(--maip-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  tbody tr:last-child td { border-block-end: none; }
+
+  tfoot td {
+    font-weight: 600;
+    color: var(--maip-text);
+    background: var(--maip-surface-muted);
+    border-block-start: 1px solid var(--maip-border);
+    border-block-end: none;
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--maip-space-3, 0.75rem);
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    border-block-start: 1px solid var(--maip-border);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+  }
+
+  // Compact density is for a grid the reader will scan, not read.
+  &--dense {
+    th,
+    td { padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem); }
+  }
+}
+
+.openui-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  font-variant-numeric: tabular-nums;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem;
+    color: var(--maip-text-secondary);
+    background: var(--maip-surface);
+    border: 1px solid var(--maip-border-strong, var(--maip-border));
+    border-radius: var(--maip-radius-sm, 0.375rem);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { background: var(--maip-surface-hover); }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    mat-icon {
+      font-size: 1rem;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+}
+
+.openui-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  font-weight: 600;
+
+  mat-icon {
+    font-size: 0.875rem;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  // See the note on .openui-kpi__change. A `trend` column says which way the
+  // figure moved, never whether that is good news, so direction alone leaves the
+  // text in ink. A trend cell written as {value, tone} is the agent saying which
+  // it is, and that — nothing else — brings the colour.
+  &[data-trend='flat'] { color: var(--maip-text-muted); }
+
+  &[data-tone='success'] { color: var(--maip-success-strong); }
+  &[data-tone='danger'] { color: var(--maip-error-strong); }
+  &[data-tone='warning'] { color: var(--maip-warning-strong); }
+  &[data-tone='info'] { color: var(--maip-info-strong); }
+}
+
+// A sparkline is a shape, not a figure: no axis, no labels, currentColor only.
+.openui-spark {
+  display: block;
+  inline-size: 4rem;
+  block-size: 1.125rem;
+  color: var(--maip-accent);
+  overflow: visible;
+
+  // The current period, marked on the line. The dot only stays round while the
+  // box keeps the viewBox's own 60:18 ratio, which is why the KPI variant below
+  // fixes its size rather than stretching to fill the row.
+  circle {
+    fill: currentColor;
+    stroke: var(--maip-surface);
+    stroke-width: 1;
+  }
+
+  polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  // On a tile the spark is a de-emphasised shape beside the delta, not a chart:
+  // it shows the direction the figure arrived from and nothing more, so it stays
+  // small, holds its aspect, and never takes ink from the figure above it.
+  &--kpi {
+    flex: 0 0 auto;
+    inline-size: 3.75rem;
+    block-size: 1.125rem;
+    color: var(--maip-series-1, var(--maip-accent));
+    opacity: 0.75;
+  }
+}
+
+// --- ListView --------------------------------------------------------------
+
+.openui-list {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--maip-space-3, 0.75rem);
+    padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+    border-block-end: 1px solid var(--maip-border);
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+
+    &:last-child { border-block-end: none; }
+  }
+
+  &__group {
+    margin: 0;
+    padding: var(--maip-space-2, 0.5rem) var(--maip-space-4, 1rem);
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--maip-text-muted);
+    background: var(--maip-surface-muted);
+    border-block-end: 1px solid var(--maip-border);
+  }
+
+  &__icon {
+    flex: none;
+    color: var(--maip-text-muted);
+    font-size: 1.125rem;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    // The name column absorbs the row, so the figures stay flush to the end.
+    flex: 1 1 auto;
+    min-inline-size: 0;
+
+    strong {
+      color: var(--maip-text);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    em {
+      font-style: normal;
+      font-size: var(--maip-font-size-xs, 0.75rem);
+      color: var(--maip-text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__value {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    flex: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--maip-text);
+
+    mat-icon {
+      font-size: 0.875rem;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    // Direction only — see the note on .openui-kpi__change.
+    &[data-trend='flat'] { color: var(--maip-text-muted); }
+  }
+
+  &__meta {
+    flex: none;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+  }
+
+  &__clickable {
+    cursor: pointer;
+
+    &:hover { background: var(--maip-accent-soft); }
+
+    &:focus-visible {
+      outline: 2px solid var(--maip-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  &--dense li { padding: var(--maip-space-2, 0.5rem) var(--maip-space-3, 0.75rem); }
+}
+
+// --- Timeline --------------------------------------------------------------
+
+.openui-timeline {
+  ol {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(4rem, 7rem) 1fr;
+    align-items: start;
+    gap: var(--maip-space-3, 0.75rem);
+    padding-block: var(--maip-space-2, 0.5rem);
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+
+    // The spine joins each dot to the next, so the list reads as one sequence.
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      inset-block: 1.25rem 0;
+      inset-inline-start: 0.3125rem;
+      inline-size: 1px;
+      background: var(--maip-border);
+    }
+
+    &[data-status='ok'] .openui-timeline__dot { background: var(--maip-success); }
+    &[data-status='warn'] .openui-timeline__dot { background: var(--maip-warning); }
+    &[data-status='error'] .openui-timeline__dot { background: var(--maip-error); }
+  }
+
+  &__dot {
+    inline-size: 0.6875rem;
+    block-size: 0.6875rem;
+    margin-block-start: 0.3125rem;
+    border-radius: 50%;
+    background: var(--maip-info);
+  }
+
+  &__time {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-inline-size: 0;
+
+    strong {
+      color: var(--maip-text);
+      font-weight: 600;
+    }
+
+    em {
+      font-style: normal;
+      font-size: var(--maip-font-size-xs, 0.75rem);
+      color: var(--maip-text-secondary);
+      line-height: 1.45;
+    }
+  }
+}
+
+// --- StatusGrid ------------------------------------------------------------
+
+.openui-status {
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--maip-space-2, 0.5rem);
+  }
+
+  article {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: var(--maip-space-3, 0.75rem);
+    background: var(--maip-surface-muted);
+    border: 1px solid var(--maip-border);
+    border-radius: var(--maip-radius-md, 0.5rem);
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: var(--maip-space-2, 0.5rem);
+      min-inline-size: 0;
+
+      strong {
+        font-size: var(--maip-font-size-sm, 0.8125rem);
+        font-weight: 600;
+        color: var(--maip-text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    // The dot is the state; the border echoes it so the tile reads at a glance.
+    &[data-status='healthy'] {
+      border-color: var(--maip-success-border);
+      .openui-status__dot { background: var(--maip-success); }
+    }
+
+    &[data-status='warn'] {
+      border-color: var(--maip-warning-border);
+      .openui-status__dot { background: var(--maip-warning); }
+    }
+
+    &[data-status='down'] {
+      border-color: var(--maip-error-border);
+      .openui-status__dot { background: var(--maip-error); }
+    }
+
+    &[data-status='idle'] .openui-status__dot { background: var(--maip-text-muted); }
+  }
+
+  &__dot {
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--maip-border-strong, var(--maip-border));
+  }
+
+  &__value {
+    font-size: var(--maip-font-size-lg, 1.0625rem);
+    font-weight: 650;
+    color: var(--maip-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__detail {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+    line-height: 1.4;
+  }
+}
+
+// --- ProgressList ----------------------------------------------------------
+
+.openui-progress {
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--maip-space-2, 0.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(6rem, 10rem) 1fr auto;
+    align-items: center;
+    gap: var(--maip-space-3, 0.75rem);
+    font-size: var(--maip-font-size-sm, 0.8125rem);
+  }
+
+  &__name {
+    color: var(--maip-text);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // A meter, so the fill carries severity and the track is a tint of the same
+  // hue — the state reads across the whole bar, not just the filled part.
+  &__track {
+    block-size: 0.5rem;
+    background: var(--maip-accent-soft);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  &__fill {
+    display: block;
+    block-size: 100%;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    background: var(--maip-accent);
+
+    &[data-tone='success'] { background: var(--maip-success); }
+    &[data-tone='warning'] { background: var(--maip-warning); }
+    &[data-tone='danger'] { background: var(--maip-error); }
+  }
+
+  &__value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--maip-text);
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+      color: var(--maip-text-muted);
+    }
+  }
+
+  // The hint sits under the row, spanning it, so the bars stay aligned.
+  &__hint {
+    grid-column: 1 / -1;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    color: var(--maip-text-muted);
+  }
+}
+
+// --- controls --------------------------------------------------------------
+
+.openui-searchbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  min-inline-size: 0;
+
+  .openui-search { flex: 1 1 14rem; }
+}
+
+.openui-segmented,
+.openui-daterange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+
+  &__label {
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 500;
+    color: var(--maip-text-muted);
+  }
+}
+
+.openui-segmented__bar {
+  display: inline-flex;
+  padding: 0.1875rem;
+  background: var(--maip-surface-sunken);
+  border-radius: var(--maip-radius-md, 0.5rem);
+
+  button {
+    padding: 0.25rem var(--maip-space-3, 0.75rem);
+    font: inherit;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    font-weight: 600;
+    color: var(--maip-text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--maip-radius-sm, 0.375rem);
+    cursor: pointer;
+
+    &:hover { color: var(--maip-text); }
+  }
+}
+
+.openui-segmented__on {
+  color: var(--maip-text) !important;
+  background: var(--maip-surface) !important;
+  border-color: var(--maip-border) !important;
+}
+
+.openui-daterange__custom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  font-size: var(--maip-font-size-xs, 0.75rem);
+  color: var(--maip-text-muted);
+
+  input {
+    font: inherit;
+    font-size: var(--maip-font-size-xs, 0.75rem);
+    padding: var(--maip-space-2, 0.5rem) var(--maip-space-2, 0.5rem);
+    color: var(--maip-text);
+    background: var(--maip-surface);
+    border: 1px solid var(--maip-border-strong, var(--maip-border));
+    border-radius: var(--maip-radius-md, 0.5rem);
+  }
+}
+
+// --- diagnostics -----------------------------------------------------------
+
+.openui-errors {
+  display: flex;
+  gap: var(--maip-space-3, 0.75rem);
+  padding: var(--maip-space-3, 0.75rem) var(--maip-space-4, 1rem);
+  background: var(--maip-error-soft);
+  border: 1px solid var(--maip-error-border);
+  border-radius: var(--maip-radius-md, 0.5rem);
+  color: var(--maip-text);
+  font-size: var(--maip-font-size-xs, 0.75rem);
+
+  mat-icon {
+    flex: none;
+    color: var(--maip-error-strong);
+    font-size: 1.125rem;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  &--muted {
+    background: var(--maip-warning-soft);
+    border-color: var(--maip-warning-border);
+
+    mat-icon { color: var(--maip-warning-strong); }
+  }
+
+  &__title {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding-inline-start: var(--maip-space-4, 1rem);
+  }
+}
+
+.openui-unknown {
+  display: flex;
+  align-items: center;
+  gap: var(--maip-space-2, 0.5rem);
+  margin: 0;
+  font-size: var(--maip-font-size-xs, 0.75rem);
+  color: var(--maip-text-muted);
+
+  mat-icon {
+    font-size: 1rem;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
+  code {
+    font-family: var(--maip-font-mono, ui-monospace, monospace);
+    color: var(--maip-text-secondary);
+  }
+}

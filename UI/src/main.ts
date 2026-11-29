@@ -1,6 +1,6 @@
-import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
-import { AppModule } from './app/app.module';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { CampusRootComponent } from './app/campus/campus-root.component';
+import { campusAppConfig } from './app/campus/campus.config';
 
-platformBrowserDynamic().bootstrapModule(AppModule)
-  .catch(err => console.error(err));
-
+bootstrapApplication(CampusRootComponent, campusAppConfig)
+  .catch((error) => console.error('Campus Intellect failed to start', error));

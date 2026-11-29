@@ -1,0 +1,3 @@
+root = Stack([heading, listing])
+heading = Text("${title}")
+listing = Table(["Applicant", "Application", "Programme", "Stage"], [${applicationRows}])

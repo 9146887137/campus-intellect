@@ -10,6 +10,15 @@
 	<packaging>jar</packaging>
 
 	<name>campus-intellect-api</name>
+	<properties>
+		<!--
+		  1.18.40, not the 1.18.32 pinned before: the older release cannot parse
+		  the class files newer JDKs emit, and fails with "TypeTag :: UNKNOWN".
+		  The same value is used for the annotation processor path below.
+		-->
+		<lombok.version>1.18.40</lombok.version>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>jakarta.persistence</groupId>
@@ -24,7 +33,7 @@
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
-			<version>1.18.32</version>
+			<version>${lombok.version}</version>
 			<scope>provided</scope>
 		</dependency>
 		<!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-web -->
@@ -33,5 +42,57 @@
     <artifactId>spring-boot-starter-web</artifactId>
     <version>3.5.3</version>
 </dependency>
+
+		<!--
+		  campus-core, the central user service, published as a plain library jar.
+
+		  It is what supplies Base and BaseEntitySaas, so every entity here gets
+		  the same five columns - CUSTOMER_ID, CREATOR, LAST_MODIFIER,
+		  CREATED_TIME, MODIFIED_TIME - without each one declaring them.
+
+		  The default classifier is the library. core also publishes an "exec"
+		  classifier, which is the repackaged Spring Boot application: depending
+		  on that one would put a whole runnable application on this classpath.
+		-->
+		<dependency>
+			<groupId>com.core.darkcoders</groupId>
+			<artifactId>core</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
 	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<!--
+					  Java 21, as the other two modules already compile with. This
+					  module declared none, so it fell back to the plugin's default
+					  of 1.8 and refused anything newer - a record here failed with
+					  "records are not supported in -source 8", which reads as a
+					  problem with the code rather than with the build.
+					-->
+					<source>21</source>
+					<target>21</target>
+					<!--
+					  Lombok has to be named as an annotation processor, not merely
+					  be on the classpath. Since JDK 23 javac ignores processors it
+					  finds on the classpath, and the build then fails with
+					  "TypeTag :: UNKNOWN" - an error that says nothing about
+					  Lombok. Declaring the path keeps the build working whichever
+					  JDK runs it.
+					-->
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+							<version>${lombok.version}</version>
+						</path>
+					</annotationProcessorPaths>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
 </project>

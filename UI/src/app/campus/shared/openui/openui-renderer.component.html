@@ -1,0 +1,1031 @@
+<!--
+  One OpenUI node. A Stack recurses into nested renderers, which is what makes the
+  whole program drawable from a single component.
+-->
+
+<div class="openui-errors" *ngIf="errors.length">
+  <mat-icon aria-hidden="true">report_problem</mat-icon>
+  <div>
+    <p class="openui-errors__title">This response could not be drawn in full</p>
+    <ul>
+      <li *ngFor="let error of errors; trackBy: trackByIndex">{{ error }}</li>
+    </ul>
+  </div>
+</div>
+
+<!--
+  A name defined but never referenced is dropped by the language, so the reader would
+  simply never see it. Saying so is the difference between a missing chart and a
+  mystery.
+-->
+<div class="openui-errors openui-errors--muted" *ngIf="unreferenced.length">
+  <mat-icon aria-hidden="true">visibility_off</mat-icon>
+  <div>
+    <p class="openui-errors__title">
+      Not shown, because nothing refers to {{ unreferenced.length === 1 ? 'it' : 'them' }}
+    </p>
+    <ul>
+      <li *ngFor="let name of unreferenced; trackBy: trackByIndex">{{ name }}</li>
+    </ul>
+  </div>
+</div>
+
+<ng-container *ngIf="rootNode as n" [ngSwitch]="n.type">
+  <!-- Stack: the layout container, and the only recursive case. -->
+  <div
+    *ngSwitchCase="'Stack'"
+    class="openui-stack"
+    [class.openui-stack--row]="str(n, 1, 'column') === 'row'"
+    [attr.data-gap]="str(n, 2, 'm')"
+  >
+    <maip-openui-renderer
+      *ngFor="let child of children(n); trackBy: trackByIndex"
+      [node]="child"
+      (submit)="relay($event)"
+    ></maip-openui-renderer>
+  </div>
+
+  <!-- Text: all prose lives here. -->
+  <p *ngSwitchCase="'Text'" class="openui-text">{{ str(n, 0) }}</p>
+
+  <!-- KpiCards: the headline figures. -->
+  <section *ngSwitchCase="'KpiCards'" class="openui-kpis">
+    <h3 class="openui-block-title" *ngIf="str(n, 1)">{{ str(n, 1) }}</h3>
+    <ng-container
+      *ngIf="malformed(n, 0)"
+      [ngTemplateOutlet]="badItems"
+      [ngTemplateOutletContext]="{ type: 'KpiCards', shape: '{ label, value }' }"
+    ></ng-container>
+    <div class="openui-kpis__grid">
+      <article
+        class="openui-kpi"
+        *ngFor="let tile of kpiTiles; trackBy: trackByIndex"
+        [class.openui-kpi--clickable]="!!tile.action"
+        [attr.role]="tile.action ? 'button' : null"
+        [attr.tabindex]="tile.action ? 0 : null"
+        (click)="onRowAction(tile.action)"
+        (keydown.enter)="onRowAction(tile.action)"
+      >
+        <header>
+          <!-- The icon sits in a soft chip, so it reads as a marker for the tile
+               rather than as a second piece of text competing with the label. -->
+          <span class="openui-kpi__chip" *ngIf="tile.icon" aria-hidden="true">
+            <mat-icon>{{ iconFor(tile.icon) }}</mat-icon>
+          </span>
+          <span class="openui-kpi__label">{{ tile.label }}</span>
+        </header>
+
+        <strong class="openui-kpi__value">{{ tile.value }}</strong>
+
+        <!-- The delta and the trend line share a row: both answer "against what?",
+             and stacking them pushes the figure off a tile this size. -->
+        <div class="openui-kpi__foot" *ngIf="tile.change || tile.spark">
+          <!-- data-trend is the direction, for the arrow; data-delta is whether that
+               direction is good news, and exists only when the item said so. -->
+          <span
+            class="openui-kpi__change"
+            *ngIf="tile.change"
+            [attr.data-trend]="tile.trend"
+            [attr.data-delta]="tile.deltaTone || null"
+          >
+            <mat-icon aria-hidden="true">{{ trendIcon(tile.trend) }}</mat-icon>
+            {{ tile.change }}
+          </span>
+          <!-- The prompt has always offered `spark` on a KPI item; until now the
+               tile quietly dropped it, so an agent that sent twelve points of
+               history got nothing for them. -->
+          <svg
+            *ngIf="tile.spark"
+            class="openui-spark openui-spark--kpi"
+            viewBox="0 0 60 18"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <polyline [attr.points]="tile.spark"></polyline>
+            <circle [attr.cx]="tile.sparkDotX" [attr.cy]="tile.sparkDotY" r="1.6"></circle>
+          </svg>
+        </div>
+
+        <!-- The hint names the denominator, basis or method behind the figure. -->
+        <span class="openui-kpi__hint" *ngIf="tile.hint">{{ tile.hint }}</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- Charts. -->
+  <ng-container
+    *ngSwitchCase="'PieChart'"
+    [ngTemplateOutlet]="malformed(n, 1) ? badItems : pie"
+    [ngTemplateOutletContext]="{ type: 'PieChart', shape: '{ name, value }', node: n }"
+  ></ng-container>
+
+  <figure *ngSwitchCase="'BarChart'" class="openui-chart">
+    <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptions || {}" [oneToOne]="true">
+    </highcharts-chart>
+  </figure>
+
+  <figure *ngSwitchCase="'LineChart'" class="openui-chart">
+    <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptions || {}" [oneToOne]="true">
+    </highcharts-chart>
+  </figure>
+
+  <figure *ngSwitchCase="'Chart'" class="openui-chart">
+    <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptions || {}" [oneToOne]="true">
+    </highcharts-chart>
+  </figure>
+
+  <!--
+    RankedBars: horizontal by definition, largest first, one palette colour per row,
+    value and share on every row.
+  -->
+  <section *ngSwitchCase="'RankedBars'" class="openui-ranked">
+    <h3 class="openui-block-title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+    <ng-container
+      *ngIf="malformed(n, 1)"
+      [ngTemplateOutlet]="badItems"
+      [ngTemplateOutletContext]="{ type: 'RankedBars', shape: '{ name, value, share? }' }"
+    ></ng-container>
+    <ol>
+      <li *ngFor="let row of rankedRows(n); let first = first; trackBy: trackByIndex">
+        <span class="openui-ranked__name" [title]="row.name">{{ row.name }}</span>
+        <span class="openui-ranked__track">
+          <span
+            class="openui-ranked__fill"
+            [style.inline-size.%]="row.pct"
+            [style.background]="row.color"
+          ></span>
+        </span>
+        <!-- The unit rides the top row only. Repeating "failures" down every row
+             of a list whose title already says "Failures by tool" is ink that
+             carries no information, and it pushes the figures apart. -->
+        <span class="openui-ranked__value">
+          {{ row.text }}<em *ngIf="str(n, 2) && first"> {{ str(n, 2) }}</em>
+        </span>
+        <span class="openui-ranked__share" *ngIf="row.share">{{ row.share }}</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Dumbbell: two measures per item; the gap is the finding. -->
+  <section *ngSwitchCase="'Dumbbell'" class="openui-dumbbell">
+    <h3 class="openui-block-title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+    <p class="openui-dumbbell__legend">
+      <span class="openui-dot openui-dot--a"></span>{{ str(n, 2, 'A') }}
+      <span class="openui-dot openui-dot--b"></span>{{ str(n, 3, 'B') }}
+    </p>
+    <ol>
+      <li *ngFor="let row of dumbbellRows(n); trackBy: trackByIndex">
+        <span class="openui-dumbbell__name" [title]="row.name">{{ row.name }}</span>
+        <span class="openui-dumbbell__track">
+          <span class="openui-dumbbell__marker openui-dumbbell__marker--a"
+                [style.inset-inline-start.%]="row.aPct"></span>
+          <span class="openui-dumbbell__marker openui-dumbbell__marker--b"
+                [style.inset-inline-start.%]="row.bPct"></span>
+        </span>
+        <span class="openui-dumbbell__values">
+          {{ row.aText }} / {{ row.bText }}<em *ngIf="str(n, 4)"> {{ str(n, 4) }}</em>
+          <b class="openui-dumbbell__gap">{{ row.gapText }}</b>
+        </span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Card: label/value summary rows. -->
+  <section *ngSwitchCase="'Card'" class="openui-card">
+    <h3 class="openui-block-title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+    <ng-container
+      *ngIf="malformed(n, 1)"
+      [ngTemplateOutlet]="badItems"
+      [ngTemplateOutletContext]="{ type: 'Card', shape: '{ label, value }' }"
+    ></ng-container>
+    <dl>
+      <ng-container *ngFor="let item of rows(n, 1); trackBy: trackByIndex">
+        <dt>{{ text(item, 'label') }}</dt>
+        <dd>{{ text(item, 'value') }}</dd>
+      </ng-container>
+    </dl>
+    <div class="openui-card__actions" *ngIf="nodes(n, 2).length">
+      <maip-openui-renderer
+        *ngFor="let action of nodes(n, 2); trackBy: trackByIndex"
+        [node]="action"
+        (submit)="relay($event)"
+      ></maip-openui-renderer>
+    </div>
+  </section>
+
+  <!-- Table: exact figures across several columns. -->
+  <section *ngSwitchCase="'Table'" class="openui-table">
+    <div class="openui-table__scroll">
+      <table>
+        <caption *ngIf="str(n, 2)">{{ str(n, 2) }}</caption>
+        <thead>
+          <tr>
+            <th *ngFor="let column of stringList(n, 0); trackBy: trackByIndex">{{ column }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of list(n, 1); trackBy: trackByIndex">
+            <td *ngFor="let cell of cells(row); trackBy: trackByIndex">{{ cell }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Button: clicking sends its action back as the next user message. -->
+  <button
+    *ngSwitchCase="'Button'"
+    type="button"
+    class="openui-button"
+    [class.openui-button--secondary]="str(n, 2) === 'secondary'"
+    (click)="onButton(n)"
+  >
+    {{ str(n, 0) }}
+  </button>
+
+  <!-- Form: typed fields, submitted back as one message. -->
+  <form *ngSwitchCase="'Form'" class="openui-form" (ngSubmit)="onFormSubmit(n)">
+    <div class="openui-field" *ngFor="let field of fields(n); trackBy: trackByIndex">
+      <label [attr.for]="str(n, 0) + '-' + field.name">
+        {{ field.label }}<span class="openui-req" *ngIf="field.required" aria-hidden="true">*</span>
+      </label>
+
+      <select
+        *ngIf="field.type === 'select' || field.type === 'multiselect'"
+        [id]="str(n, 0) + '-' + field.name"
+        [multiple]="field.type === 'multiselect'"
+        [ngModel]="formValue(str(n, 0, 'form'), field)"
+        [name]="field.name"
+        (ngModelChange)="setFormValue(str(n, 0, 'form'), field.name, $event)"
+      >
+        <option *ngFor="let option of field.options; trackBy: trackByIndex" [value]="option">
+          {{ option }}
+        </option>
+      </select>
+
+      <textarea
+        *ngIf="field.type === 'textarea'"
+        [id]="str(n, 0) + '-' + field.name"
+        rows="3"
+        [placeholder]="field.placeholder || ''"
+        [ngModel]="formValue(str(n, 0, 'form'), field)"
+        [name]="field.name"
+        (ngModelChange)="setFormValue(str(n, 0, 'form'), field.name, $event)"
+      ></textarea>
+
+      <label
+        class="openui-switch"
+        *ngIf="field.type === 'toggle' || field.type === 'checkbox'"
+      >
+        <input
+          type="checkbox"
+          [id]="str(n, 0) + '-' + field.name"
+          [ngModel]="formValue(str(n, 0, 'form'), field)"
+          [name]="field.name"
+          (ngModelChange)="setFormValue(str(n, 0, 'form'), field.name, $event)"
+        />
+        <span>{{ field.placeholder || 'Yes' }}</span>
+      </label>
+
+      <div class="openui-radios" *ngIf="field.type === 'radio'">
+        <label *ngFor="let option of field.options; trackBy: trackByIndex">
+          <input
+            type="radio"
+            [name]="str(n, 0) + '-' + field.name"
+            [value]="option"
+            [checked]="formValue(str(n, 0, 'form'), field) === option"
+            (change)="setFormValue(str(n, 0, 'form'), field.name, option)"
+          />
+          <span>{{ option }}</span>
+        </label>
+      </div>
+
+      <input
+        *ngIf="isPlainInput(field)"
+        [id]="str(n, 0) + '-' + field.name"
+        [type]="inputType(field)"
+        [placeholder]="field.placeholder || ''"
+        [ngModel]="formValue(str(n, 0, 'form'), field)"
+        [name]="field.name"
+        (ngModelChange)="setFormValue(str(n, 0, 'form'), field.name, $event)"
+      />
+    </div>
+    <button type="submit" class="openui-button">{{ str(n, 2, 'Submit') }}</button>
+  </form>
+
+  <!-- SelectPrompt: a dropdown plus submit. -->
+  <div *ngSwitchCase="'SelectPrompt'" class="openui-select-prompt">
+    <label [attr.for]="'openui-select-' + str(n, 0, 'choice')" *ngIf="str(n, 0)">
+      {{ str(n, 0) }}
+    </label>
+    <div class="openui-select-prompt__row">
+      <select
+        [id]="'openui-select-' + str(n, 0, 'choice')"
+        [(ngModel)]="selectState[str(n, 0, 'selection')]"
+        [ngModelOptions]="{ standalone: true }"
+      >
+        <option value="">Choose…</option>
+        <option *ngFor="let option of stringList(n, 1); trackBy: trackByIndex" [value]="option">
+          {{ option }}
+        </option>
+      </select>
+      <button
+        type="button"
+        class="openui-button"
+        [disabled]="!selectState[str(n, 0, 'selection')]"
+        (click)="onSelectSubmit(n)"
+      >
+        {{ str(n, 2, 'Submit') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- AskQuestion: a clarifying choice. -->
+  <section *ngSwitchCase="'AskQuestion'" class="openui-ask">
+    <p class="openui-ask__header" *ngIf="str(n, 1)">{{ str(n, 1) }}</p>
+    <p class="openui-ask__question">{{ str(n, 0) }}</p>
+    <div class="openui-ask__options">
+      <button
+        type="button"
+        *ngFor="let option of rows(n, 2); trackBy: trackByIndex"
+        (click)="onAnswer(option)"
+      >
+        <strong>{{ text(option, 'label') }}</strong>
+        <span *ngIf="text(option, 'description')">{{ text(option, 'description') }}</span>
+      </button>
+    </div>
+  </section>
+
+  <!--
+    DataGrid: the exploration surface, and the centrepiece of this revision.
+
+    Search, per-column filters, sortable headers, paging, totals and CSV all run on
+    the rows the agent already sent, so taking the answer further costs no tool call.
+    Everything the template reads comes off `gridView`, which is rebuilt only when a
+    control changes — a method per cell would rebuild 500 rows per change-detection
+    pass.
+  -->
+  <section
+    *ngSwitchCase="'DataGrid'"
+    class="openui-grid"
+    [class.openui-grid--dense]="!!gridView && gridView.dense"
+  >
+    <ng-container *ngIf="gridView as g">
+      <header class="openui-grid__head" *ngIf="g.title || g.search || g.export">
+        <h3 class="openui-block-title" *ngIf="g.title">{{ g.title }}</h3>
+        <div class="openui-grid__tools">
+          <label class="openui-search" *ngIf="g.search">
+            <mat-icon aria-hidden="true">search</mat-icon>
+            <input
+              #gridQuery
+              type="search"
+              [placeholder]="g.searchPlaceholder || 'Search every column'"
+              [value]="g.query"
+              (input)="onGridSearch(gridQuery.value)"
+            />
+          </label>
+          <button
+            type="button"
+            class="openui-chip-button"
+            *ngIf="g.export"
+            (click)="onGridExport()"
+          >
+            <mat-icon aria-hidden="true">download</mat-icon>
+            CSV
+          </button>
+        </div>
+      </header>
+
+      <div class="openui-filters" *ngIf="g.filters.length">
+        <div class="openui-filter" *ngFor="let f of g.filters; trackBy: trackByIndex">
+          <span class="openui-filter__label">
+            {{ f.label }}<em *ngIf="f.hint"> ({{ f.hint }})</em>
+          </span>
+          <ng-container
+            [ngTemplateOutlet]="filterControl"
+            [ngTemplateOutletContext]="{ filter: f }"
+          ></ng-container>
+        </div>
+        <button type="button" class="openui-chip-button" *ngIf="g.filtered" (click)="onGridClear()">
+          Clear
+        </button>
+      </div>
+
+      <div class="openui-grid__scroll">
+        <table>
+          <caption *ngIf="g.caption">{{ g.caption }}</caption>
+          <thead>
+            <tr>
+              <th
+                *ngFor="let col of g.columns; trackBy: trackByIndex"
+                [class.openui-grid__sticky]="col.sticky"
+                [class.openui-grid__num]="col.align === 'end'"
+                [style.width]="col.width || null"
+                [attr.aria-sort]="
+                  g.sortKey === col.key
+                    ? g.sortDir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : null
+                "
+              >
+                <button
+                  type="button"
+                  class="openui-grid__sort"
+                  *ngIf="col.sortable"
+                  (click)="onGridSort(col.key)"
+                >
+                  {{ col.label }}
+                  <mat-icon aria-hidden="true" *ngIf="g.sortKey === col.key">
+                    {{ g.sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+                  </mat-icon>
+                </button>
+                <span *ngIf="!col.sortable">{{ col.label }}</span>
+                <em class="openui-grid__hint" *ngIf="col.hint">{{ col.hint }}</em>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let row of g.rows; trackBy: trackByIndex"
+              [class.openui-grid__clickable]="!!row.action"
+              [attr.role]="row.action ? 'button' : null"
+              [attr.tabindex]="row.action ? 0 : null"
+              (click)="onRowAction(row.action)"
+              (keydown.enter)="onRowAction(row.action)"
+            >
+              <td
+                *ngFor="let cell of row.cells; let i = index; trackBy: trackByIndex"
+                [class.openui-grid__sticky]="g.columns[i].sticky"
+                [class.openui-grid__num]="g.columns[i].align === 'end'"
+              >
+                <span
+                  class="openui-pill"
+                  *ngIf="cell.type === 'status'"
+                  [attr.data-tone]="badgeTone(cell.tone)"
+                  >{{ cell.text }}</span
+                >
+                <!-- A trend cell may arrive as {value, tone}; the prompt has always
+                     offered that, and the tone is the agent saying which way is good
+                     news. Direction alone stays in ink. -->
+                <span
+                  class="openui-trend"
+                  *ngIf="cell.type === 'trend'"
+                  [attr.data-trend]="cell.trend"
+                  [attr.data-tone]="cell.tone || null"
+                >
+                  <mat-icon aria-hidden="true">{{ trendIcon(cell.trend) }}</mat-icon>
+                  {{ cell.text }}
+                </span>
+                <svg
+                  *ngIf="cell.spark"
+                  class="openui-spark"
+                  viewBox="0 0 60 18"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <polyline [attr.points]="cell.spark"></polyline>
+                </svg>
+                <span
+                  *ngIf="cell.type !== 'status' && cell.type !== 'trend' && !cell.spark"
+                  [attr.data-tone]="cell.tone || null"
+                  >{{ cell.text }}</span
+                >
+              </td>
+            </tr>
+          </tbody>
+          <!-- Totals cover every matching row, not just this page. -->
+          <tfoot *ngIf="g.showTotals && g.rows.length">
+            <tr>
+              <td
+                *ngFor="let cell of g.totals; let i = index; trackBy: trackByIndex"
+                [class.openui-grid__sticky]="g.columns[i].sticky"
+                [class.openui-grid__num]="g.columns[i].align === 'end'"
+              >
+                {{ cell.text }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <p class="openui-surface-empty" *ngIf="!g.rows.length">
+        {{ g.emptyText || 'No row matches these filters.' }}
+      </p>
+
+      <footer class="openui-grid__foot" *ngIf="g.pages > 1 || g.matched !== g.total">
+        <span>{{ g.matched }} of {{ g.total }} {{ g.total === 1 ? 'row' : 'rows' }}</span>
+        <span class="openui-pager" *ngIf="g.pages > 1">
+          <button type="button" [disabled]="g.page === 0" (click)="onGridPage(-1)" aria-label="Previous page">
+            <mat-icon aria-hidden="true">chevron_left</mat-icon>
+          </button>
+          <span>{{ g.page + 1 }} / {{ g.pages }}</span>
+          <button
+            type="button"
+            [disabled]="g.page >= g.pages - 1"
+            (click)="onGridPage(1)"
+            aria-label="Next page"
+          >
+            <mat-icon aria-hidden="true">chevron_right</mat-icon>
+          </button>
+        </span>
+      </footer>
+
+      <ng-container
+        *ngIf="g.malformed"
+        [ngTemplateOutlet]="badItems"
+        [ngTemplateOutletContext]="{ type: 'DataGrid', shape: '{ columnKey: value }' }"
+      ></ng-container>
+    </ng-container>
+  </section>
+
+  <!-- Dense visuals. Each one is a themed Highcharts figure, like PieChart above. -->
+  <ng-container *ngSwitchCase="'Heatmap'" [ngTemplateOutlet]="tallChart"></ng-container>
+  <ng-container *ngSwitchCase="'CalendarHeatmap'" [ngTemplateOutlet]="chartBox"></ng-container>
+  <ng-container *ngSwitchCase="'TreeMap'" [ngTemplateOutlet]="chartBox"></ng-container>
+  <ng-container *ngSwitchCase="'Funnel'" [ngTemplateOutlet]="chartBox"></ng-container>
+  <ng-container *ngSwitchCase="'Gauge'" [ngTemplateOutlet]="chartBox"></ng-container>
+  <ng-container *ngSwitchCase="'ScatterChart'" [ngTemplateOutlet]="chartBox"></ng-container>
+  <ng-container *ngSwitchCase="'Waterfall'" [ngTemplateOutlet]="chartBox"></ng-container>
+
+  <!-- Grid: the dashboard shell. 1-4 columns of panels, collapsing on a narrow pane. -->
+  <div
+    *ngSwitchCase="'Grid'"
+    class="openui-panels"
+    [attr.data-columns]="gridColumnCount(n)"
+    [attr.data-gap]="str(n, 2, 'm')"
+  >
+    <maip-openui-renderer
+      *ngFor="let child of children(n); trackBy: trackByIndex"
+      [node]="child"
+      (submit)="relay($event)"
+    ></maip-openui-renderer>
+  </div>
+
+  <!-- Section: a titled group of panels. -->
+  <section *ngSwitchCase="'Section'" class="openui-section">
+    <header *ngIf="str(n, 0) || str(n, 2)">
+      <h3 class="openui-section__title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+      <p class="openui-section__subtitle" *ngIf="str(n, 2)">{{ str(n, 2) }}</p>
+    </header>
+    <div class="openui-section__body">
+      <maip-openui-renderer
+        *ngFor="let child of nodes(n, 1); trackBy: trackByIndex"
+        [node]="child"
+        (submit)="relay($event)"
+      ></maip-openui-renderer>
+    </div>
+  </section>
+
+  <!--
+    Tabs: one panel per label, same order. A label with no panel yet — which is every
+    frame while the program streams — falls back to the first panel rather than blank.
+  -->
+  <section *ngSwitchCase="'Tabs'" class="openui-tabs">
+    <div class="openui-tabs__bar" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="openui-tabs__tab"
+        *ngFor="let label of stringList(n, 0); let i = index; trackBy: trackByIndex"
+        [class.openui-tabs__tab--on]="i === activeTab"
+        [attr.aria-selected]="i === activeTab"
+        (click)="activeTab = i"
+      >
+        {{ label }}
+      </button>
+    </div>
+    <div class="openui-tabs__panel" *ngIf="tabPanel(n) as panel">
+      <maip-openui-renderer [node]="panel" (submit)="relay($event)"></maip-openui-renderer>
+    </div>
+  </section>
+
+  <!-- Toolbar: a row of controls, aligned. -->
+  <div *ngSwitchCase="'Toolbar'" class="openui-toolbar" [attr.data-align]="str(n, 1, 'start')">
+    <maip-openui-renderer
+      *ngFor="let child of children(n); trackBy: trackByIndex"
+      [node]="child"
+      (submit)="relay($event)"
+    ></maip-openui-renderer>
+  </div>
+
+  <!-- Divider: a rule, optionally labelled. -->
+  <div *ngSwitchCase="'Divider'" class="openui-divider">
+    <span *ngIf="str(n, 0)">{{ str(n, 0) }}</span>
+  </div>
+
+  <!-- Callout: a toned aside, with optional follow-up buttons. -->
+  <aside *ngSwitchCase="'Callout'" class="openui-callout" [attr.data-tone]="str(n, 0, 'info')">
+    <mat-icon aria-hidden="true">{{ calloutIcon(str(n, 0, 'info')) }}</mat-icon>
+    <div>
+      <p class="openui-callout__title" *ngIf="str(n, 1)">{{ str(n, 1) }}</p>
+      <p class="openui-callout__body" *ngIf="str(n, 2)">{{ str(n, 2) }}</p>
+      <div class="openui-callout__actions" *ngIf="nodes(n, 3).length">
+        <maip-openui-renderer
+          *ngFor="let action of nodes(n, 3); trackBy: trackByIndex"
+          [node]="action"
+          (submit)="relay($event)"
+        ></maip-openui-renderer>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Badge: a single toned label, usually inside a row Stack. -->
+  <span *ngSwitchCase="'Badge'" class="openui-pill" [attr.data-tone]="badgeTone(str(n, 1, 'neutral'))">
+    {{ str(n, 0) }}
+  </span>
+
+  <!-- EmptyState: a tool that came back empty, said without looking like a failure. -->
+  <section *ngSwitchCase="'EmptyState'" class="openui-empty">
+    <mat-icon aria-hidden="true">inbox</mat-icon>
+    <p class="openui-empty__title" *ngIf="str(n, 0)">{{ str(n, 0) }}</p>
+    <p class="openui-empty__body" *ngIf="str(n, 1)">{{ str(n, 1) }}</p>
+    <div class="openui-empty__actions" *ngIf="nodes(n, 2).length">
+      <maip-openui-renderer
+        *ngFor="let action of nodes(n, 2); trackBy: trackByIndex"
+        [node]="action"
+        (submit)="relay($event)"
+      ></maip-openui-renderer>
+    </div>
+  </section>
+
+  <!-- ListView: records with a name and one figure, searchable and optionally grouped. -->
+  <section
+    *ngSwitchCase="'ListView'"
+    class="openui-list"
+    [class.openui-list--dense]="!!listView && listView.dense"
+  >
+    <ng-container *ngIf="listView as l">
+      <header class="openui-grid__head" *ngIf="l.title || l.search">
+        <h3 class="openui-block-title" *ngIf="l.title">{{ l.title }}</h3>
+        <label class="openui-search" *ngIf="l.search">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input
+            #listQuery
+            type="search"
+            placeholder="Search"
+            [value]="l.query"
+            (input)="onListSearch(listQuery.value)"
+          />
+        </label>
+      </header>
+
+      <ng-container *ngFor="let group of l.groups; trackBy: trackByIndex">
+        <p class="openui-list__group" *ngIf="group.label">{{ group.label }}</p>
+        <ul>
+          <li
+            *ngFor="let item of group.items; trackBy: trackByIndex"
+            [class.openui-list__clickable]="!!item.action"
+            [attr.role]="item.action ? 'button' : null"
+            [attr.tabindex]="item.action ? 0 : null"
+            (click)="onRowAction(item.action)"
+            (keydown.enter)="onRowAction(item.action)"
+          >
+            <mat-icon class="openui-list__icon" *ngIf="item.icon" aria-hidden="true">
+              {{ iconFor(item.icon) }}
+            </mat-icon>
+            <span class="openui-list__text">
+              <strong>{{ item.title }}</strong>
+              <em *ngIf="item.subtitle">{{ item.subtitle }}</em>
+            </span>
+            <svg
+              *ngIf="item.spark"
+              class="openui-spark"
+              viewBox="0 0 60 18"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polyline [attr.points]="item.spark"></polyline>
+            </svg>
+            <span class="openui-pill" *ngIf="item.status" [attr.data-tone]="badgeTone(item.tone)">
+              {{ item.status }}
+            </span>
+            <span class="openui-list__value" *ngIf="item.value" [attr.data-trend]="item.trend || null">
+              <mat-icon *ngIf="item.trend" aria-hidden="true">{{ trendIcon(item.trend) }}</mat-icon>
+              {{ item.value }}
+            </span>
+            <span class="openui-list__meta" *ngIf="item.meta">{{ item.meta }}</span>
+          </li>
+        </ul>
+      </ng-container>
+
+      <p class="openui-surface-empty" *ngIf="!l.matched">
+        {{ l.emptyText || 'Nothing to show.' }}
+      </p>
+      <ng-container
+        *ngIf="l.malformed"
+        [ngTemplateOutlet]="badItems"
+        [ngTemplateOutletContext]="{ type: 'ListView', shape: '{ title, value? }' }"
+      ></ng-container>
+    </ng-container>
+  </section>
+
+  <!-- Timeline: what happened, in order. -->
+  <section *ngSwitchCase="'Timeline'" class="openui-timeline">
+    <h3 class="openui-block-title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+    <ng-container
+      *ngIf="malformed(n, 1)"
+      [ngTemplateOutlet]="badItems"
+      [ngTemplateOutletContext]="{ type: 'Timeline', shape: '{ time, title }' }"
+    ></ng-container>
+    <ol>
+      <li
+        *ngFor="let event of timelineEvents(n); trackBy: trackByIndex"
+        [attr.data-status]="event.status"
+      >
+        <span class="openui-timeline__dot" aria-hidden="true"></span>
+        <span class="openui-timeline__time">{{ event.time }}</span>
+        <span class="openui-timeline__body">
+          <strong>{{ event.title }}</strong>
+          <em *ngIf="event.detail">{{ event.detail }}</em>
+        </span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- StatusGrid: many entities, each in one state. -->
+  <section *ngSwitchCase="'StatusGrid'" class="openui-status">
+    <h3 class="openui-block-title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+    <ng-container
+      *ngIf="malformed(n, 1)"
+      [ngTemplateOutlet]="badItems"
+      [ngTemplateOutletContext]="{ type: 'StatusGrid', shape: '{ name, status }' }"
+    ></ng-container>
+    <div class="openui-status__grid">
+      <article
+        *ngFor="let item of statusItems(n); trackBy: trackByIndex"
+        [attr.data-status]="item.status"
+      >
+        <header>
+          <span class="openui-status__dot" aria-hidden="true"></span>
+          <strong [title]="item.name">{{ item.name }}</strong>
+        </header>
+        <span class="openui-status__value" *ngIf="item.value">{{ item.value }}</span>
+        <span class="openui-status__detail" *ngIf="item.detail">{{ item.detail }}</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- ProgressList: many items, each against its own target. -->
+  <section *ngSwitchCase="'ProgressList'" class="openui-progress">
+    <h3 class="openui-block-title" *ngIf="str(n, 0)">{{ str(n, 0) }}</h3>
+    <ng-container
+      *ngIf="malformed(n, 1)"
+      [ngTemplateOutlet]="badItems"
+      [ngTemplateOutletContext]="{ type: 'ProgressList', shape: '{ name, value, target }' }"
+    ></ng-container>
+    <ol>
+      <li *ngFor="let row of progressRows(n); trackBy: trackByIndex">
+        <span class="openui-progress__name" [title]="row.name">{{ row.name }}</span>
+        <span class="openui-progress__track">
+          <span
+            class="openui-progress__fill"
+            [attr.data-tone]="row.tone"
+            [style.inline-size.%]="row.pct"
+          ></span>
+        </span>
+        <span class="openui-progress__value">
+          {{ row.valueText
+          }}<em>
+            / {{ row.targetText }}<span *ngIf="str(n, 2)"> {{ str(n, 2) }}</span></em
+          >
+        </span>
+        <span class="openui-progress__hint" *ngIf="row.hint">{{ row.hint }}</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- SearchBar: the reader's words become the next question, through {value}. -->
+  <div *ngSwitchCase="'SearchBar'" class="openui-searchbar">
+    <label class="openui-search">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        #searchBar
+        type="search"
+        [placeholder]="str(n, 0, 'Search')"
+        [value]="controlValue"
+        (input)="controlValue = searchBar.value"
+        (keydown.enter)="onSearchBar(n)"
+      />
+    </label>
+    <div class="openui-chips" *ngIf="stringList(n, 2).length">
+      <button
+        type="button"
+        class="openui-toggle-chip"
+        *ngFor="let scope of stringList(n, 2); let i = index; trackBy: trackByIndex"
+        [class.openui-toggle-chip--on]="controlScope === scope || (!controlScope && i === 0)"
+        (click)="controlScope = scope"
+      >
+        {{ scope }}
+      </button>
+    </div>
+    <button type="button" class="openui-button" [disabled]="!controlValue" (click)="onSearchBar(n)">
+      Search
+    </button>
+  </div>
+
+  <!--
+    FilterBar: the same controls a grid uses, but standing alone its result is a new
+    question rather than a different view of rows already here — so it waits for Apply.
+  -->
+  <div *ngSwitchCase="'FilterBar'" class="openui-filters openui-filters--bar">
+    <div class="openui-filter" *ngFor="let f of barFilters; trackBy: trackByIndex">
+      <span class="openui-filter__label">
+        {{ f.label }}<em *ngIf="f.hint"> ({{ f.hint }})</em>
+      </span>
+      <ng-container
+        [ngTemplateOutlet]="filterControl"
+        [ngTemplateOutletContext]="{ filter: f }"
+      ></ng-container>
+    </div>
+    <button
+      type="button"
+      class="openui-button"
+      [disabled]="!filterSummary()"
+      (click)="onFilterBar(n)"
+    >
+      Apply
+    </button>
+  </div>
+
+  <!-- SegmentedControl: picking an option asks the question immediately. -->
+  <div *ngSwitchCase="'SegmentedControl'" class="openui-segmented">
+    <span class="openui-segmented__label" *ngIf="str(n, 0)">{{ str(n, 0) }}</span>
+    <div class="openui-segmented__bar" role="group" [attr.aria-label]="str(n, 0) || null">
+      <button
+        type="button"
+        *ngFor="let option of stringList(n, 1); trackBy: trackByIndex"
+        [class.openui-segmented__on]="segmentValue === option"
+        [attr.aria-pressed]="segmentValue === option"
+        (click)="onSegment(n, option)"
+      >
+        {{ option }}
+      </button>
+    </div>
+  </div>
+
+  <!-- DateRange: the presets the analyst offered, plus an explicit from/to. -->
+  <div *ngSwitchCase="'DateRange'" class="openui-daterange">
+    <span class="openui-segmented__label" *ngIf="str(n, 0)">{{ str(n, 0) }}</span>
+    <div class="openui-segmented__bar" role="group" [attr.aria-label]="str(n, 0) || null">
+      <button
+        type="button"
+        *ngFor="let preset of rows(n, 1); trackBy: trackByIndex"
+        [class.openui-segmented__on]="segmentValue === text(preset, 'value')"
+        (click)="onPreset(n, preset)"
+      >
+        {{ text(preset, 'label', text(preset, 'value')) }}
+      </button>
+    </div>
+    <div class="openui-daterange__custom">
+      <input
+        #rangeStart
+        type="date"
+        aria-label="From"
+        [value]="rangeFrom"
+        (change)="rangeFrom = rangeStart.value"
+      />
+      <span>to</span>
+      <input
+        #rangeEnd
+        type="date"
+        aria-label="To"
+        [value]="rangeTo"
+        (change)="rangeTo = rangeEnd.value"
+      />
+      <button
+        type="button"
+        class="openui-chip-button"
+        [disabled]="!rangeFrom || !rangeTo"
+        (click)="onCustomRange(n)"
+      >
+        Apply
+      </button>
+    </div>
+  </div>
+
+  <!--
+    An unknown component is reported rather than skipped: a silently missing block
+    reads as the agent having nothing to say.
+  -->
+  <p *ngSwitchDefault class="openui-unknown">
+    <mat-icon aria-hidden="true">help_outline</mat-icon>
+    Cannot draw <code>{{ n.type }}</code>, which is not an OpenUI component.
+  </p>
+</ng-container>
+
+<!--
+  Shared outlets. `badItems` names the component and the shape it expected, because a
+  silently empty block is indistinguishable from an agent that found nothing.
+-->
+<ng-template #badItems let-type="type" let-shape="shape">
+  <p class="openui-unknown">
+    <mat-icon aria-hidden="true">rule</mat-icon>
+    <code>{{ type }}</code> was given items it cannot read — each one should be
+    <code>{{ shape }}</code>.
+  </p>
+</ng-template>
+
+<ng-template #pie let-node="node">
+  <figure class="openui-chart">
+    <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptions || {}" [oneToOne]="true">
+    </highcharts-chart>
+  </figure>
+</ng-template>
+
+<!-- A themed Highcharts figure. Every chart node draws through one of these two. -->
+<ng-template #chartBox>
+  <figure class="openui-chart">
+    <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptions || {}" [oneToOne]="true">
+    </highcharts-chart>
+  </figure>
+</ng-template>
+
+<!-- A heatmap needs room for its rows, which a fixed 20rem box does not give it. -->
+<ng-template #tallChart>
+  <figure class="openui-chart openui-chart--tall">
+    <highcharts-chart [Highcharts]="Highcharts" [options]="chartOptions || {}" [oneToOne]="true">
+    </highcharts-chart>
+  </figure>
+</ng-template>
+
+<!--
+  One filter control per type, shared by DataGrid and FilterBar so a `select` looks
+  and behaves the same whichever carries it. The handlers mutate the filter object
+  and the component decides whether that narrows a grid now or waits for Apply.
+-->
+<ng-template #filterControl let-f="filter">
+  <select
+    *ngIf="f.type === 'select'"
+    [value]="f.value"
+    (change)="setFilterValue(f, $any($event.target).value)"
+  >
+    <option value="">All</option>
+    <option *ngFor="let option of f.options; trackBy: trackByIndex" [value]="option">
+      {{ option }}
+    </option>
+  </select>
+
+  <div class="openui-chips" *ngIf="f.type === 'multi'">
+    <button
+      type="button"
+      class="openui-toggle-chip"
+      *ngFor="let option of f.options; trackBy: trackByIndex"
+      [class.openui-toggle-chip--on]="!!f.chosen[option]"
+      [attr.aria-pressed]="!!f.chosen[option]"
+      (click)="toggleFilterOption(f, option)"
+    >
+      {{ option }}
+    </button>
+  </div>
+
+  <div class="openui-filter__pair" *ngIf="f.type === 'range'">
+    <input
+      #rangeMin
+      type="number"
+      placeholder="Min"
+      [attr.aria-label]="f.label + ' minimum'"
+      [value]="f.min"
+      (input)="setFilterRange(f, rangeMin.value, f.max)"
+    />
+    <span>to</span>
+    <input
+      #rangeMax
+      type="number"
+      placeholder="Max"
+      [attr.aria-label]="f.label + ' maximum'"
+      [value]="f.max"
+      (input)="setFilterRange(f, f.min, rangeMax.value)"
+    />
+  </div>
+
+  <div class="openui-filter__pair" *ngIf="f.type === 'date'">
+    <input
+      #dateFrom
+      type="date"
+      [attr.aria-label]="f.label + ' from'"
+      [value]="f.from"
+      (change)="setFilterDates(f, dateFrom.value, f.to)"
+    />
+    <span>to</span>
+    <input
+      #dateTo
+      type="date"
+      [attr.aria-label]="f.label + ' to'"
+      [value]="f.to"
+      (change)="setFilterDates(f, f.from, dateTo.value)"
+    />
+  </div>
+
+  <button
+    type="button"
+    class="openui-toggle-chip"
+    *ngIf="f.type === 'toggle'"
+    [class.openui-toggle-chip--on]="f.on"
+    [attr.aria-pressed]="f.on"
+    (click)="toggleFilterFlag(f)"
+  >
+    {{ f.on ? 'Only these' : 'Any' }}
+  </button>
+</ng-template>
+

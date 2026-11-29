@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Campus Intellect - design tokens
+
+   These mirror the campus-core shell so the two applications read as one
+   product. The values are taken from the theme core actually runs,
+   @enttribe/themes-theme-blue (palette.scss), not from a separate design:
+   deep navy as the primary, a lighter blue as the accent, Poppins throughout.
+
+   Core exposes its palette as --primaryColorNNN / --accentColorNNN. Those
+   names are kept verbatim below so a component written here can be lifted into
+   the shell, or a shell component dropped in here, without either one's colours
+   changing. The --cmp-* names on top of them are the roles this application
+   paints with: a surface, a border, body text. Components reference the roles,
+   never the raw palette, which is what makes a future re-theme a change to this
+   file alone.
+   ========================================================================== */
+
+:root {
+  /* ---- Primary: deep navy. Core's $primary palette. ---- */
+  --primaryColor50:  #e0e7eb;
+  --primaryColor100: #b3c3cd;
+  --primaryColor200: #809bac;
+  --primaryColor300: #4d738b;
+  --primaryColor400: #265572;
+  --primaryColor500: #003759;
+  --primaryColor600: #003151;
+  --primaryColor700: #002a48;
+  --primaryColor800: #00233e;
+  --primaryColor900: #00162e;
+
+  /* ---- Accent: the blue core uses for links and selected state. ---- */
+  --accentColor50:  #e3f2fb;
+  --accentColor100: #b8def6;
+  --accentColor200: #89c8f0;
+  --accentColor300: #59b1e9;
+  --accentColor400: #36a1e5;
+  --accentColor500: #1290e0;
+  --accentColor600: #1088dc;
+  --accentColor700: #0d7dd8;
+  --accentColor800: #0a73d3;
+  --accentColor900: #0561cb;
+
+  /* ---- Neutrals: core's $light ramp. ---- */
+  --neutral0:    #ffffff;
+  --neutral50:   #f7f7f7;
+  --neutral100:  #ebebeb;
+  --neutral200:  #d1d1d1;
+  --neutral300:  #b6b6b6;
+  --neutral400:  #9c9c9c;
+  --neutral500:  #828282;
+  --neutral600:  #686868;
+  --neutral700:  #4d4d4d;
+  --neutral800:  #333333;
+  --neutral900:  #1a1a1a;
+
+  /* ---- Status. Core only defines a warn red, so the other three are built
+         to sit beside it at the same weight rather than borrowed elsewhere. ---- */
+  --statusSuccess:    #1b7f4b;
+  --statusSuccessBg:  #e6f4ec;
+  --statusWarning:    #a66300;
+  --statusWarningBg:  #fdf3e4;
+  --statusDanger:     #df0101;
+  --statusDangerBg:   #fdeaea;
+  --statusInfo:       #1290e0;
+  --statusInfoBg:     #e3f2fb;
+  --statusNeutral:    #686868;
+  --statusNeutralBg:  #ebebeb;
+
+  /* ---- Chart series.
+
+         A chart needs hues that stay apart for a colour-blind reader, which
+         the role colours above were never chosen for. These eight were run
+         through the data-visualisation validator against this product's white
+         card surface: every adjacent pair clears the colour-blind separation
+         floor, every hue clears the lightness band and the chroma floor.
+
+         The order is the safety mechanism, not decoration - a chart takes
+         slot 1, then 2, then 3, and never skips or cycles. Slot 1 is the
+         accent blue the rest of the product already uses, so one series on a
+         page reads as part of it.
+
+         Slots 3, 4 and 5 sit below 3:1 against white: anything drawn in them
+         carries a written label or a figure beside it, never colour alone. ---- */
+  --cmp-series-1: #1290e0;  /* blue    - the accent */
+  --cmp-series-2: #eb6834;  /* orange  */
+  --cmp-series-3: #1baf7a;  /* aqua    */
+  --cmp-series-4: #eda100;  /* yellow  */
+  --cmp-series-5: #e87ba4;  /* magenta */
+  --cmp-series-6: #008300;  /* green   */
+  --cmp-series-7: #6250d6;  /* violet  */
+  --cmp-series-8: #e34948;  /* red     */
+
+  /* What a chart draws that is not data: the grid behind it, the axis text,
+     the track an unfilled bar leaves behind. All recessive by design. */
+  --cmp-chart-grid:  #ebebeb;
+  --cmp-chart-axis:  #828282;
+  --cmp-chart-track: #f1f1f1;
+  --cmp-chart-ink:   #1a1a1a;
+  --cmp-chart-tooltip-bg: #00233e;
+
+  /* ---- Applied roles. Components use these. ---- */
+  --cmp-bg:            var(--neutral50);
+  --cmp-surface:       var(--neutral0);
+  --cmp-surface-sunken: var(--neutral100);
+  --cmp-border:        var(--neutral200);
+  --cmp-border-subtle: var(--neutral100);
+  --cmp-text:          var(--neutral900);
+  --cmp-text-secondary: var(--neutral600);
+  --cmp-text-muted:    var(--neutral500);
+  --cmp-text-inverse:  var(--neutral0);
+  --cmp-link:          var(--accentColor700);
+
+  /* Sidebar is the navy block, as in the shell. */
+  --cmp-sidebar-bg:       var(--primaryColor500);
+  --cmp-sidebar-text:     rgba(255, 255, 255, .76);
+  --cmp-sidebar-text-active: #ffffff;
+  --cmp-sidebar-active-bg: rgba(255, 255, 255, .12);
+  --cmp-sidebar-hover-bg:  rgba(255, 255, 255, .07);
+
+  /* ---- Type. Poppins, as the shell loads it. ---- */
+  --cmp-font: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --cmp-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+
+  /* Core's Material typography is weight 300 at display sizes and steps up to
+     500 for anything that labels something. The scale is in px here because
+     this application sets a normal 14px root, where the shell scales its root
+     font-size with the viewport. */
+  --cmp-display:     600 24px/32px var(--cmp-font);
+  --cmp-h1:          600 20px/28px var(--cmp-font);
+  --cmp-h2:          600 16px/24px var(--cmp-font);
+  --cmp-h3:          500 14px/22px var(--cmp-font);
+  --cmp-body:        400 14px/22px var(--cmp-font);
+  --cmp-body-strong: 500 14px/22px var(--cmp-font);
+  --cmp-small:       400 13px/20px var(--cmp-font);
+  --cmp-caption:     500 11px/16px var(--cmp-font);
+
+  /* ---- Spacing: 4px base. ---- */
+  --cmp-s1: 4px;  --cmp-s2: 8px;  --cmp-s3: 12px; --cmp-s4: 16px;
+  --cmp-s5: 20px; --cmp-s6: 24px; --cmp-s8: 32px; --cmp-s10: 40px;
+
+  /* ---- Radius and elevation. ---- */
+  --cmp-r-sm: 4px; --cmp-r-md: 6px; --cmp-r-lg: 8px; --cmp-r-full: 999px;
+  --cmp-shadow-sm: 0 1px 2px rgba(0, 22, 46, .08);
+  --cmp-shadow-md: 0 2px 8px rgba(0, 22, 46, .10);
+  --cmp-shadow-lg: 0 8px 24px rgba(0, 22, 46, .14);
+  --cmp-focus-ring: 0 0 0 3px var(--accentColor100);
+
+  /* ---- Layout. The shell's own topbar is 56px; the sidebar matches it. ---- */
+  --cmp-topbar-h: 56px;
+  --cmp-sidebar-w: 240px;
+  --cmp-sidebar-collapsed-w: 64px;
+  --cmp-content-max: 1440px;
+
+  /* ---- Motion. ---- */
+  --cmp-ease: cubic-bezier(.2, 0, 0, 1);
+  --cmp-fast: 120ms;
+  --cmp-normal: 200ms;
+}
